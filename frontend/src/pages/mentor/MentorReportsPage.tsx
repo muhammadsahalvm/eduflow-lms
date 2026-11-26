@@ -183,8 +183,8 @@ export function MentorReportsPage() {
           description="Students in your batches will appear here."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-(--shadow-card)">
-          <Table>
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-(--shadow-card)">
+          <Table className="min-w-[640px]">
             <TableHeader>
               <TableRow className="bg-muted/60 hover:bg-muted/60">
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">

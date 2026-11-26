@@ -126,7 +126,7 @@ export function MentorMessagesPage() {
         <div className="grid gap-2">
           <Label htmlFor="batch">Batch</Label>
           <Select value={batchId} onValueChange={(v) => handleBatchChange(v ?? "")}>
-            <SelectTrigger id="batch" className="w-64">
+            <SelectTrigger id="batch" className="w-full sm:w-64">
               <SelectValue placeholder="Select batch" />
             </SelectTrigger>
             <SelectContent>
@@ -143,7 +143,7 @@ export function MentorMessagesPage() {
           <div className="grid gap-2">
             <Label>Send to</Label>
             <Select value={recipientId} onValueChange={(v) => setRecipientId(v ?? "all")}>
-              <SelectTrigger className="w-56">
+              <SelectTrigger className="w-full sm:w-56">
                 <SelectValue placeholder="Everyone" />
               </SelectTrigger>
               <SelectContent>
@@ -188,7 +188,7 @@ export function MentorMessagesPage() {
       ) : (
         <Card>
           <CardContent className="p-4">
-            <div className="max-h-[55dvh] space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1 lg:max-h-[55dvh]">
               {messages.map((message) => {
                 const isMine = message.sender.id === user?.id
                 const isPrivate = message.recipientId !== null
@@ -196,7 +196,7 @@ export function MentorMessagesPage() {
                   <div key={message.id} className={cn("flex", isMine ? "justify-end" : "justify-start")}>
                     <div
                       className={cn(
-                        "max-w-[75%] rounded-lg border p-3",
+                        "max-w-[85%] rounded-lg border p-3 sm:max-w-[75%]",
                         isMine ? "bg-primary text-primary-foreground" : "bg-muted"
                       )}
                     >

@@ -89,12 +89,12 @@ export function StudentMessagesPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] flex-col">
+    <div className="flex h-[70dvh] min-h-0 flex-col lg:h-[calc(100vh-8rem)]">
       <div className="mb-4">
         <PageHeader title="Messages" description="Chat with your mentor and classmates." />
       </div>
 
-      <div className="flex-1 overflow-y-auto rounded-lg border bg-card p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-card p-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center">
             <EmptyState

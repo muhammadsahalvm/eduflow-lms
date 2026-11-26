@@ -163,7 +163,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
             <Label htmlFor="name">Batch name</Label>
             <Input id="name" value={form.name} placeholder="e.g. Morning Batch A" onChange={(e) => set("name", e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Course</Label>
               <Select value={form.courseId} onValueChange={(v) => set("courseId", v ?? "")}>
@@ -227,7 +227,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
               <p className="text-xs text-muted-foreground">Tap days when this batch meets.</p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="classTime">Class time</Label>
               <Input
@@ -247,7 +247,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="capacity">Capacity</Label>
               <Input

@@ -43,7 +43,8 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { identifier: "", password: "", rememberMe: false },
+    // Pre-filled for quick interview/demo testing. Clear these to test validation.
+    defaultValues: { identifier: "admin@eduflow.app", password: "Admin@123", rememberMe: false },
   })
 
   const rememberMe = watch("rememberMe")

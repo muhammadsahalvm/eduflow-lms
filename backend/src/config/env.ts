@@ -27,7 +27,7 @@ export const env = {
     pass: process.env.SMTP_PASS ?? '',
     from: process.env.MAIL_FROM ?? 'EduFlow LMS <no-reply@eduflow.app>',
   },
-  corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+  corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:19010')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),

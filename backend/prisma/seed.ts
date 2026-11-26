@@ -36,6 +36,27 @@ async function main() {
   });
   console.log('Admin:', email);
 
+  // Demo role accounts matching README.md, so all three dashboards can be shown.
+  const demoUsers = [
+    { email: 'mentor.john@eduflow.app', password: 'Mentor@123', firstName: 'John', lastName: 'Mentor', role: 'MENTOR' },
+    { email: 'student.alice@eduflow.app', password: 'Student@123', firstName: 'Alice', lastName: 'Student', role: 'STUDENT' },
+  ];
+  for (const demo of demoUsers) {
+    await prisma.user.upsert({
+      where: { email: demo.email },
+      update: {},
+      create: {
+        email: demo.email,
+        passwordHash: await bcrypt.hash(demo.password, SALT_ROUNDS),
+        firstName: demo.firstName,
+        lastName: demo.lastName,
+        role: demo.role,
+        status: 'ACTIVE',
+      },
+    });
+    console.log('Demo user:', demo.email);
+  }
+
   await prisma.settings.upsert({
     where: { id: 'default' },
     update: {},

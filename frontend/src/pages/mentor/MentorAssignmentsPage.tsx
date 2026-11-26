@@ -372,7 +372,7 @@ function AssignmentFormDialog({ open, onOpenChange, assignment, onSaved }: Assig
             <Label htmlFor="title">Title</Label>
             <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="batch">Batch</Label>
               <Select value={batchId} onValueChange={(v) => setBatchId(v ?? "")}>
@@ -398,7 +398,7 @@ function AssignmentFormDialog({ open, onOpenChange, assignment, onSaved }: Assig
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="maxMarks">Max marks</Label>
               <Input

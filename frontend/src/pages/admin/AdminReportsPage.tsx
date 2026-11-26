@@ -329,7 +329,7 @@ export function AdminReportsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : (
         <Tabs defaultValue="attendance" className="space-y-4">
-          <TabsList className="flex-wrap">
+          <TabsList className="max-w-full overflow-x-auto whitespace-nowrap">
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
             <TabsTrigger value="performance">Performance</TabsTrigger>
             <TabsTrigger value="assignments">Assignments</TabsTrigger>
@@ -361,7 +361,7 @@ export function AdminReportsPage() {
                 }
               >
                 <div className="max-h-[65vh] overflow-auto">
-                  <Table>
+                  <Table className="min-w-[600px]">
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className={HEAD_ROW}>
                         <TableHead className={TH_CLASS}>Date</TableHead>
@@ -417,7 +417,7 @@ export function AdminReportsPage() {
                 }
               >
                 <div className="max-h-[65vh] overflow-auto">
-                  <Table>
+                  <Table className="min-w-[600px]">
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className={HEAD_ROW}>
                         <TableHead className={TH_CLASS}>Student</TableHead>
@@ -476,7 +476,7 @@ export function AdminReportsPage() {
                 }
               >
                 <div className="max-h-[65vh] overflow-auto">
-                  <Table>
+                  <Table className="min-w-[600px]">
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className={HEAD_ROW}>
                         <TableHead className={TH_CLASS}>Assignment</TableHead>
@@ -524,7 +524,7 @@ export function AdminReportsPage() {
                 actions={<ExportButtons path="/admin/reports/batches" params={{}} />}
               >
                 <div className="max-h-[65vh] overflow-auto">
-                  <Table>
+                  <Table className="min-w-[600px]">
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className={HEAD_ROW}>
                         <TableHead className={TH_CLASS}>Batch</TableHead>
@@ -584,7 +584,7 @@ export function AdminReportsPage() {
                 actions={<ExportButtons path="/admin/reports/mentors" params={{}} />}
               >
                 <div className="max-h-[65vh] overflow-auto">
-                  <Table>
+                  <Table className="min-w-[600px]">
                     <TableHeader className="sticky top-0 z-10">
                       <TableRow className={HEAD_ROW}>
                         <TableHead className={TH_CLASS}>Mentor</TableHead>

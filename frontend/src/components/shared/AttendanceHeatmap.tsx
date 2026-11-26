@@ -89,7 +89,8 @@ export function AttendanceHeatmap({ records }: { records: HeatmapRecord[] }) {
   }, [records])
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-auto pb-1">
+      <div className="min-w-[360px]">
       {/* Month labels */}
       <div className="flex gap-[3px]">
         <div className="w-8 shrink-0" />
@@ -152,6 +153,7 @@ export function AttendanceHeatmap({ records }: { records: HeatmapRecord[] }) {
           <span className="size-[10px] rounded-[2px] bg-muted" />
           No record
         </span>
+      </div>
       </div>
     </div>
   )

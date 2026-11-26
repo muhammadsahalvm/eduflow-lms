@@ -117,7 +117,7 @@ export function AdminDashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-4">
         <Card className="lg:col-span-1 xl:col-span-1">
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
             <CardTitle>Direct Dispatch</CardTitle>
             <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
               Quick actions
@@ -128,11 +128,11 @@ export function AdminDashboardPage() {
               <Link
                 key={action.to}
                 to={action.to}
-                className="group flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:scale-[0.98]"
+                className="group flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:scale-[0.98]"
               >
                 <action.icon className={cn("size-8 rounded-lg p-1.5", action.tile)} />
-                <span className="text-sm font-semibold leading-tight">{action.label}</span>
-                <span className="text-xs text-muted-foreground">{action.sub}</span>
+                <span className="break-words text-sm font-semibold leading-tight">{action.label}</span>
+                <span className="break-words text-xs text-muted-foreground">{action.sub}</span>
               </Link>
             ))}
           </CardContent>
@@ -140,7 +140,7 @@ export function AdminDashboardPage() {
 
         <Link to="/admin/activity" className="group lg:col-span-2">
           <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
               <CardTitle>Operational Audit Log</CardTitle>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />

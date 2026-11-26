@@ -231,7 +231,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
               />
             </div>
           ) : null}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Gender</Label>
               <Select value={form.gender} onValueChange={(v) => set("gender", v ?? "")}>
@@ -266,7 +266,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
               onChange={(e) => set("address", e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Batch</Label>
               <Select value={form.batchId} onValueChange={(v) => set("batchId", v ?? "")}>
@@ -283,7 +283,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="parentName">Parent name</Label>
                 <Input

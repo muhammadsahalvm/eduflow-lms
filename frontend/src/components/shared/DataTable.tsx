@@ -50,7 +50,7 @@ export function DataTable<T>({
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
-      <Table>
+      <Table className="min-w-[560px]">
         <TableHeader>
           <TableRow className="bg-muted/60 hover:bg-muted/60">
             {columns.map((col) => (

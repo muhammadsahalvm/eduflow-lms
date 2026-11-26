@@ -123,7 +123,7 @@ export function MentorAttendancePage() {
         <div className="grid gap-2">
           <Label htmlFor="batch">Batch</Label>
           <Select value={batchId} onValueChange={(v) => handleBatchChange(v ?? "")}>
-            <SelectTrigger id="batch" className="w-64">
+            <SelectTrigger id="batch" className="w-full sm:w-64">
               <SelectValue placeholder="Select batch" />
             </SelectTrigger>
             <SelectContent>
@@ -140,7 +140,7 @@ export function MentorAttendancePage() {
           <Input
             id="date"
             type="date"
-            className="w-44"
+            className="w-full sm:w-44"
             value={date}
             onChange={(e) => handleDateChange(e.target.value)}
           />
@@ -168,9 +168,9 @@ export function MentorAttendancePage() {
       ) : data ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span>{data.batch.name}</span>
-              <span className="text-sm font-normal text-muted-foreground">
+            <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 truncate">{data.batch.name}</span>
+              <span className="shrink-0 text-sm font-normal text-muted-foreground">
                 {data.date} · {markedCount} present
               </span>
             </CardTitle>
@@ -184,7 +184,7 @@ export function MentorAttendancePage() {
                     value={statuses[student.id] ?? "PRESENT"}
                     onValueChange={(v) => setStatuses((prev) => ({ ...prev, [student.id]: v ?? "PRESENT" }))}
                   >
-                    <SelectTrigger className="w-32">
+                    <SelectTrigger className="w-full sm:w-32">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

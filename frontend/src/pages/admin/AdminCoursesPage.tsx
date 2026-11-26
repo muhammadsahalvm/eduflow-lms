@@ -110,7 +110,7 @@ function CourseFormDialog({ open, onOpenChange, course, onSaved }: CourseFormDia
           <DialogTitle>{isEdit ? "Edit Course" : "Create Course"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="title">Course title</Label>
               <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -307,7 +307,7 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
             <Label htmlFor="lessonTitle">Lesson title</Label>
             <Input id="lessonTitle" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="videoUrl">Video URL</Label>
               <Input id="videoUrl" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />

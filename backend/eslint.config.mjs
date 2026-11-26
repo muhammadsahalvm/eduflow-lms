@@ -38,7 +38,7 @@ export default [
       // TypeScript already understands types and globals; no-undef only produces
       // false positives (for example on `Express` namespace types).
       'no-undef': 'off',
-      'prettier/prettier': 'error',
+      'prettier/prettier': ['error', { endOfLine: 'auto' }],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': [
         'warn',
