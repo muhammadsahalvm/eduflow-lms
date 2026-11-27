@@ -45,8 +45,8 @@ interface StudentAssignment {
 const submissionBadge = (submission: StudentSubmission | null) => {
   if (!submission) return <Badge variant="secondary">Pending</Badge>
   if (submission.marks !== null) return <Badge>Graded · {submission.marks}</Badge>
-  if (submission.isLate) return <Badge className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400">Late</Badge>
-  return <Badge className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Submitted</Badge>
+  if (submission.isLate) return <Badge className="border-caution bg-caution-soft text-caution dark:text-caution">Late</Badge>
+  return <Badge className="border-positive bg-positive-soft text-positive dark:text-positive">Submitted</Badge>
 }
 
 export function StudentAssignmentsPage() {
@@ -97,7 +97,7 @@ export function StudentAssignmentsPage() {
           {assignments?.map((assignment) => (
             <Card
               key={assignment.id}
-              className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              className="transition-colors  hover:border-primary/40 "
             >
               <CardContent className="space-y-4 p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -192,7 +192,7 @@ function AssignmentDialog({
           <DialogTitle>{assignment ? assignment.title : "Assignment"}</DialogTitle>
         </DialogHeader>
         {loading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
         ) : loadError ? (
           <div className="space-y-3 py-8 text-center">
             <p className="text-sm text-destructive">{loadError}</p>
@@ -204,7 +204,7 @@ function AssignmentDialog({
               <p className="text-muted-foreground">{assignment.description ?? "No description."}</p>
               {assignment.instructions ? (
                 <div className="rounded-lg bg-muted p-3">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-1 text-xs font-semibold  text-muted-foreground">
                     Instructions
                   </p>
                   <p className="whitespace-pre-wrap text-sm">{assignment.instructions}</p>
@@ -272,7 +272,7 @@ function AssignmentDialog({
                   <Textarea
                     id="submit-content"
                     rows={4}
-                    placeholder="Type your answer here..."
+                    placeholder="Type your answer here…"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                   />
@@ -291,7 +291,7 @@ function AssignmentDialog({
                   </Button>
                 </div>
                 <Button className="w-full" disabled={saving} onClick={submit}>
-                  {saving ? "Submitting..." : "Submit assignment"}
+                  {saving ? "Submitting…" : "Submit assignment"}
                 </Button>
               </div>
             ) : null}

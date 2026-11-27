@@ -92,13 +92,13 @@ export function StudentCoursesPage() {
             return (
               <Card
                 key={course.id}
-                className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                className="transition-colors  hover:border-primary/40 "
               >
                 <CardContent className="space-y-4 p-6">
                   <div className="flex items-start justify-between gap-3">
                     <div
-                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
-                      style={{ background: course.color ?? "#6366f1" }}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-accent-foreground"
+                      style={{ background: course.color ?? "var(--color-accent)" }}
                     >
                       {course.code.slice(0, 3).toUpperCase()}
                     </div>
@@ -200,12 +200,12 @@ function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null;
                           key={lesson.id}
                           className={cn(
                             "flex items-center justify-between gap-3 rounded-lg border p-3",
-                            lesson.completed && "border-emerald-500/40 bg-emerald-500/5"
+                            lesson.completed && "border-positive bg-positive-soft"
                           )}
                         >
                           <div className="flex min-w-0 items-start gap-3">
                             {lesson.completed ? (
-                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-positive dark:text-positive" />
                             ) : (
                               <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                             )}
@@ -222,7 +222,7 @@ function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null;
                             disabled={savingId === lesson.id}
                             onClick={() => toggle(lesson)}
                           >
-                            {savingId === lesson.id ? "Saving..." : lesson.completed ? "Reopen" : "Complete"}
+                            {savingId === lesson.id ? "Saving…" : lesson.completed ? "Reopen" : "Complete"}
                           </Button>
                         </li>
                       ))}

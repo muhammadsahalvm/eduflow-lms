@@ -104,7 +104,7 @@ export function AdminActivityLogsPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Filter logs..."
+          placeholder="Filter logs…"
           className="w-full sm:w-72"
         />
       </div>

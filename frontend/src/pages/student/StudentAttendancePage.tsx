@@ -32,13 +32,13 @@ interface AttendanceHistory {
 const statusBadge = (status: string) => {
   switch (status) {
     case "PRESENT":
-      return <Badge className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Present</Badge>
+      return <Badge className="border-positive bg-positive-soft text-positive dark:text-positive">Present</Badge>
     case "LATE":
-      return <Badge className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400">Late</Badge>
+      return <Badge className="border-caution bg-caution-soft text-caution dark:text-caution">Late</Badge>
     case "ABSENT":
-      return <Badge className="border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400">Absent</Badge>
+      return <Badge className="border-negative bg-negative-soft text-negative dark:text-negative">Absent</Badge>
     case "LEAVE":
-      return <Badge className="border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400">On leave</Badge>
+      return <Badge className="border-info bg-info-soft text-info dark:text-info">On leave</Badge>
     default:
       return <Badge variant="outline">{status}</Badge>
   }

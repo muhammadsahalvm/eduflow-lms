@@ -8,43 +8,43 @@ import { capitalize } from "@/lib/format"
  */
 const STATUS_STYLES: Record<string, string> = {
   // Positive / fulfillment (Berry success: light #b9f6ca / dark #00c853)
-  ACTIVE: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  PUBLISHED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  PRESENT: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  GRADED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  COMPLETED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  APPROVED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  ACCEPTED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  SYNCED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+  ACTIVE: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  PUBLISHED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  PRESENT: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  GRADED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  COMPLETED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  APPROVED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  ACCEPTED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  SYNCED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
 
   // In progress (Berry primary: light #e3f2fd / main #2196f3)
-  IN_PROGRESS: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
-  ONGOING: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
-  ENROLLED: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
-  SUBMITTED: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
-  RECEIVED: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
-  LEAVE: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
+  IN_PROGRESS: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  ONGOING: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  ENROLLED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  SUBMITTED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  RECEIVED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  LEAVE: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
 
   // Attention / outstanding (Berry warning: light #fff8e1 / dark #ffc107)
-  PENDING: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  DUE: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  LATE: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  OVERDUE: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  SUSPENDED: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  FLAGGED: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  UNDER_REVIEW: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+  PENDING: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  DUE: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  LATE: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  OVERDUE: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  SUSPENDED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  FLAGGED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  UNDER_REVIEW: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
 
   // Failure / limit (Berry error: light #ef9a9a / dark #c62828)
-  ABSENT: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
-  REJECTED: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
-  DISQUALIFIED: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+  ABSENT: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
+  REJECTED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
+  DISQUALIFIED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
 
   // Neutral (Berry grey: 100 #eef2f6 / 600 #4b5565)
-  INACTIVE: "bg-slate-200/60 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
-  DRAFT: "bg-slate-200/60 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
-  ARCHIVED: "bg-slate-200/60 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
-  NOT_STARTED: "bg-slate-200/60 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
-  UNASSIGNED: "bg-slate-200/60 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
+  INACTIVE: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
+  DRAFT: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
+  ARCHIVED: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
+  NOT_STARTED: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
+  UNASSIGNED: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
 }
 
 interface StatusBadgeProps {
@@ -58,7 +58,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
     <Badge
       variant="outline"
       className={cn(
-        "rounded-full border-transparent px-2 py-1 text-[11px] font-bold uppercase tracking-wide",
+        "rounded-full border-transparent px-2 py-1 text-xs font-bold ",
         STATUS_STYLES[status] ?? "bg-muted text-muted-foreground",
         className
       )}

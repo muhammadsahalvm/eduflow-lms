@@ -9,7 +9,7 @@ interface SearchInputProps {
   className?: string
 }
 
-export function SearchInput({ value, onChange, placeholder = "Search...", className }: SearchInputProps) {
+export function SearchInput({ value, onChange, placeholder = "Search…", className }: SearchInputProps) {
   return (
     <div className={cn("relative", className)}>
       <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

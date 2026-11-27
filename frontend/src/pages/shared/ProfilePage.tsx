@@ -131,7 +131,7 @@ export function ProfilePage({ description }: { description?: string }) {
       <PageHeader title="My Profile" description={description ?? "Manage your account details."} />
 
       <Card className="overflow-hidden">
-        <div className="h-28 bg-gradient-to-r from-primary/80 via-primary/60 to-violet-400/60" />
+        <div className="h-28 bg-accent-soft" />
         <CardContent className="pt-0">
           <div className="relative -mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
@@ -143,14 +143,14 @@ export function ProfilePage({ description }: { description?: string }) {
               </div>
               <div className="pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-2xl font-bold tracking-tight">{fullName(me.firstName, me.lastName)}</h2>
+                  <h2 className="text-2xl font-bold ">{fullName(me.firstName, me.lastName)}</h2>
                   <Badge variant="secondary">{me.role}</Badge>
                   <Badge variant={me.status === "ACTIVE" ? "outline" : "destructive"}>{me.status}</Badge>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{me.email}</p>
               </div>
             </div>
-            <div className="rounded-xl bg-muted/60 px-4 py-3 text-center">
+            <div className="rounded-md bg-muted/60 px-4 py-3 text-center">
               <UserRound className="mx-auto mb-1 size-4 text-primary" />
               <p className="label-micro text-muted-foreground">Member since</p>
               <p className="mt-0.5 text-sm font-semibold">
@@ -190,7 +190,7 @@ export function ProfilePage({ description }: { description?: string }) {
               <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
             <Button onClick={() => void saveProfile()} disabled={savingProfile}>
-              <Save /> {savingProfile ? "Saving..." : "Save changes"}
+              <Save /> {savingProfile ? "Saving…" : "Save changes"}
             </Button>
           </CardContent>
         </Card>
@@ -241,7 +241,7 @@ export function ProfilePage({ description }: { description?: string }) {
               onClick={() => void changePassword()}
               disabled={changingPassword}
             >
-              <KeyRound /> {changingPassword ? "Updating..." : "Update password"}
+              <KeyRound /> {changingPassword ? "Updating…" : "Update password"}
             </Button>
             <p className="text-xs text-muted-foreground">
               You will be signed out and need to log in with your new password.

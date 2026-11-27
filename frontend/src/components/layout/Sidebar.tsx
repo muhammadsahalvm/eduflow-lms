@@ -14,10 +14,10 @@ export function SidebarContent({ entries, onNavigate }: SidebarContentProps) {
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b px-4">
         <BrandLogo size={32} />
         <div className="flex flex-col leading-none">
-          <span className="text-[15px] font-extrabold tracking-tight text-foreground">
-            EduPulse
+          <span className="text-[15px] font-medium text-foreground">
+            EduFlow
           </span>
-          <span className="label-micro mt-1 text-primary">Academy OS</span>
+          <span className="label-micro mt-1 text-muted-foreground">Academy OS</span>
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
@@ -26,9 +26,9 @@ export function SidebarContent({ entries, onNavigate }: SidebarContentProps) {
             return (
               <p
                 key={`section-${index}`}
-                className="px-2 pt-4 pb-1 text-xs font-medium tracking-wide text-muted-foreground"
+                className="px-2 pt-4 pb-1 text-sm font-medium text-muted-foreground"
               >
-                {entry.section.toUpperCase()}
+                {entry.section}
               </p>
             )
           }
@@ -41,8 +41,8 @@ export function SidebarContent({ entries, onNavigate }: SidebarContentProps) {
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                  isActive && "bg-secondary text-secondary-foreground font-semibold hover:bg-secondary hover:text-secondary-foreground"
+                  "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                  isActive && "bg-accent-soft text-accent font-medium hover:bg-accent-soft hover:text-accent"
                 )
               }
             >

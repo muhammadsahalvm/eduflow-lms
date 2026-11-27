@@ -1,0 +1,31 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "Console",
+  "axes": "paper/grotesk-sans/chromatic-magenta",
+  "hero": "sign-in entry surface with the supplied logo on paper",
+  "nav": "kept sidebar and bottom navigation, topbar carries the logo",
+  "footer": "none, an app screen",
+  "imagery": "supplied raster logo and real product captures",
+  "photos": [],
+  "entry": "Berry blue/purple to Console paper with logo magenta across React and Flutter; 95 FAIL to 0 FAIL.",
+  "fingerprint": {
+   "genre": "modern-minimal",
+   "scope": "app",
+   "tone": "Utilitarian"
+  },
+  "sections": [
+   "login",
+   "admin student roster",
+   "mentor attendance and grading",
+   "student progress and assignments"
+  ],
+  "signature": "the live student record table",
+  "waived": [],
+  "prompt": "Role-aware LMS redesign using the supplied A Square logo for admin, mentor and student.",
+  "date": "2026-11-27"
+ }
+]

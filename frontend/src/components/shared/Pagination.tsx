@@ -17,7 +17,7 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted-foreground">
-        Showing <span className="font-medium text-foreground">{from}</span>–
+        Showing <span className="font-medium text-foreground">{from}</span> to 
         <span className="font-medium text-foreground">{to}</span> of{" "}
         <span className="font-medium text-foreground">{total}</span>
       </p>

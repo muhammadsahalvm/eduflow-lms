@@ -49,13 +49,13 @@ interface StudentProfile {
 const statusBadge = (status: string) => {
   switch (status) {
     case "PRESENT":
-      return <Badge className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Present</Badge>
+      return <Badge className="border-positive bg-positive-soft text-positive dark:text-positive">Present</Badge>
     case "LATE":
-      return <Badge className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400">Late</Badge>
+      return <Badge className="border-caution bg-caution-soft text-caution dark:text-caution">Late</Badge>
     case "ABSENT":
-      return <Badge className="border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400">Absent</Badge>
+      return <Badge className="border-negative bg-negative-soft text-negative dark:text-negative">Absent</Badge>
     case "LEAVE":
-      return <Badge className="border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400">On leave</Badge>
+      return <Badge className="border-info bg-info-soft text-info dark:text-info">On leave</Badge>
     default:
       return <Badge variant="outline">{status}</Badge>
   }
@@ -69,7 +69,7 @@ function DetailItem({ label, value, icon: Icon }: { label: string; value: React.
       </div>
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-medium">{value ?? "—"}</p>
+        <p className="truncate text-sm font-medium">{value ?? "Not set"}</p>
       </div>
     </div>
   )
@@ -113,7 +113,7 @@ export function StudentProfilePage() {
 
       <Card className="overflow-hidden">
         {/* Cover */}
-        <div className="h-28 bg-gradient-to-r from-primary/80 via-primary/60 to-violet-400/60" />
+        <div className="h-28 bg-accent-soft" />
         <CardContent className="pt-0">
           <div className="relative -mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
@@ -130,7 +130,7 @@ export function StudentProfilePage() {
               </div>
               <div className="pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight">
+                  <h2 className="text-xl font-semibold ">
                     {profile ? fullName(profile.user.firstName, profile.user.lastName) : ""}
                   </h2>
                   <BadgeCheck className="size-5 text-primary" />
@@ -156,11 +156,11 @@ export function StudentProfilePage() {
             <SummaryTile
               label="Course Progress"
               value={`${profile?.stats.courseProgress ?? 0}%`}
-              sub={profile?.batch?.course?.title ?? "—"}
+              sub={profile?.batch?.course?.title ?? "Not set"}
             />
             <SummaryTile
               label="Batch"
-              value={profile?.batch?.code ?? "—"}
+              value={profile?.batch?.code ?? "Not set"}
               sub={profile?.batch?.name ?? "Not assigned"}
             />
           </div>
@@ -250,7 +250,7 @@ export function StudentProfilePage() {
 
 function SummaryTile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
-    <div className={cn("rounded-xl border border-transparent bg-muted/40 p-4 shadow-sm")}>
+    <div className={cn("rounded-md border border-transparent bg-muted/40 p-4 shadow-sm")}>
       <p className="label-micro text-muted-foreground">{label}</p>
       <p className="stat-value mt-1.5 text-foreground">{value}</p>
       {sub ? <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p> : null}

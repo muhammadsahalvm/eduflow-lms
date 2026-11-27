@@ -29,10 +29,10 @@ interface MentorBatchSummary {
 }
 
 const STATUSES = [
-  { value: "PRESENT", label: "Present", className: "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
-  { value: "ABSENT", label: "Absent", className: "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400" },
-  { value: "LATE", label: "Late", className: "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  { value: "LEAVE", label: "On leave", className: "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400" },
+  { value: "PRESENT", label: "Present", className: "border-positive bg-positive-soft text-positive dark:text-positive" },
+  { value: "ABSENT", label: "Absent", className: "border-negative bg-negative-soft text-negative dark:text-negative" },
+  { value: "LATE", label: "Late", className: "border-caution bg-caution-soft text-caution dark:text-caution" },
+  { value: "LEAVE", label: "On leave", className: "border-info bg-info-soft text-info dark:text-info" },
 ]
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -200,7 +200,7 @@ export function MentorAttendancePage() {
             </ul>
             <div className="mt-4 flex justify-end">
               <Button onClick={saveAttendance} disabled={saving}>
-                <Save /> {saving ? "Saving..." : data.marked ? "Update attendance" : "Save attendance"}
+                <Save /> {saving ? "Saving…" : data.marked ? "Update attendance" : "Save attendance"}
               </Button>
             </div>
           </CardContent>

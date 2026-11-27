@@ -127,7 +127,7 @@ export function MentorAnnouncementsPage() {
       ) : (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {announcements?.map((announcement) => (
-            <Card key={announcement.id} className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+            <Card key={announcement.id} className="transition-colors  hover:border-primary/40 ">
               <CardContent className="space-y-3 p-6">
                 <div className="flex items-start justify-between gap-2">
                   <p className="truncate font-medium">{announcement.title}</p>
@@ -162,7 +162,7 @@ export function MentorAnnouncementsPage() {
                         : "Everyone"}
                   </Badge>
                   {announcement.scheduledAt && !announcement.publishedAt ? (
-                    <Badge variant="outline" className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                    <Badge variant="outline" className="border-caution bg-caution-soft text-caution dark:text-caution">
                       <Clock /> Scheduled
                     </Badge>
                   ) : (
@@ -341,7 +341,7 @@ function AnnouncementFormDialog({
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Publish announcement"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Publish announcement"}
           </Button>
         </DialogFooter>
       </DialogContent>

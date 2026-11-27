@@ -120,7 +120,7 @@ export function LoginPage() {
             </div>
             <Button type="submit" disabled={submitting} className="w-full">
               {submitting ? <Loader2 className="animate-spin" /> : null}
-              {submitting ? "Signing in..." : "Sign in"}
+              {submitting ? "Signing in…" : "Sign in"}
             </Button>
           </form>
         </CardContent>

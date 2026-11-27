@@ -44,7 +44,7 @@ export function BottomNav({ entries }: BottomNavProps) {
                 to={entry.to}
                 end={entry.to.split("/").length === 2}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-muted-foreground transition-colors ",
                   active && "text-primary"
                 )}
               >
@@ -64,7 +64,7 @@ export function BottomNav({ entries }: BottomNavProps) {
             type="button"
             onClick={() => setMoreOpen(true)}
             className={cn(
-              "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
+              "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-muted-foreground transition-colors ",
               moreOpen && "text-primary"
             )}
           >

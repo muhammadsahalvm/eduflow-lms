@@ -67,9 +67,9 @@ interface MentorReportsData {
 }
 
 const attendanceColor = (percent: number) => {
-  if (percent >= 80) return "text-emerald-600 dark:text-emerald-400"
-  if (percent >= 60) return "text-amber-600 dark:text-amber-400"
-  return "text-red-600 dark:text-red-400"
+  if (percent >= 80) return "text-positive dark:text-positive"
+  if (percent >= 60) return "text-caution dark:text-caution"
+  return "text-negative dark:text-negative"
 }
 
 export function MentorReportsPage() {
@@ -147,10 +147,10 @@ export function MentorReportsPage() {
         <StatCard title="Avg Marks" value={avgMarks} icon={GraduationCap} tone="warning" hint="Graded work" />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-border bg-card p-4 shadow-(--shadow-card)">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-md border border-border bg-card p-4 shadow-(--shadow-card)">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Input
-            placeholder="Search by name or email..."
+            placeholder="Search by name or email…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="sm:w-72"
@@ -183,29 +183,29 @@ export function MentorReportsPage() {
           description="Students in your batches will appear here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-(--shadow-card)">
+        <div className="overflow-x-auto rounded-md border border-border bg-card shadow-(--shadow-card)">
           <Table className="min-w-[640px]">
             <TableHeader>
               <TableRow className="bg-muted/60 hover:bg-muted/60">
-                <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-xs font-bold text-muted-foreground">
                   Student
                 </TableHead>
-                <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-xs font-bold text-muted-foreground">
                   Batch
                 </TableHead>
-                <TableHead className="text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-center text-xs font-bold text-muted-foreground">
                   Attendance
                 </TableHead>
-                <TableHead className="text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-center text-xs font-bold text-muted-foreground">
                   Avg Marks
                 </TableHead>
-                <TableHead className="text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-center text-xs font-bold text-muted-foreground">
                   Submissions
                 </TableHead>
-                <TableHead className="min-w-36 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="min-w-36 text-xs font-bold text-muted-foreground">
                   Course Progress
                 </TableHead>
-                <TableHead className="text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <TableHead className="text-right text-xs font-bold text-muted-foreground">
                   Report
                 </TableHead>
               </TableRow>
@@ -235,7 +235,7 @@ export function MentorReportsPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <p className="text-sm">{student.batch?.name ?? "—"}</p>
+                    <p className="text-sm">{student.batch?.name ?? "Not set"}</p>
                     <p className="text-xs text-muted-foreground">{student.course?.title ?? ""}</p>
                   </TableCell>
                   <TableCell className="text-center">
@@ -258,7 +258,7 @@ export function MentorReportsPage() {
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-primary to-sky-400"
+                          className="h-full rounded-full bg-accent"
                           style={{ width: `${student.stats.courseProgress}%` }}
                         />
                       </div>
@@ -334,7 +334,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-right text-sm font-medium">{value ?? "—"}</dd>
+      <dd className="text-right text-sm font-medium">{value ?? "Not set"}</dd>
     </div>
   )
 }
@@ -361,7 +361,7 @@ function StudentReportDialog({ studentId, onClose }: { studentId: string | null;
           <DialogTitle>Student Report</DialogTitle>
         </DialogHeader>
         {loading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading report...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading report…</p>
         ) : report ? (
           <div className="space-y-6">
             {/* Header */}

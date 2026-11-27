@@ -24,9 +24,10 @@ live in the same folders (`*_mobile`).
 ## Project structure
 
 ```
-backend/   Express API (src), Prisma schema + seed
-frontend/  React SPA (src)
-render.yaml  Render blueprint (production deploy)
+backend/   Express API (src), Prisma schema + seed
+frontend/  React SPA (src)
+mobile/    Flutter app for Android, iOS and web (one codebase, all 3 roles)
+render.yaml  Render blueprint (production deploy)
 ```
 
 ## Local development
@@ -63,23 +64,73 @@ Demo accounts (seeded):
 | `npm run lint`    | Lint backend, typecheck frontend   |
 | `npm run test`    | Backend unit tests (Vitest)        |
 | `npm run db:push` | Sync the Prisma schema to Mongo    |
-| `npm run db:seed` | Load demo users / batches / courses |
+| `npm run db:seed` | Load admin, demo role users and settings |
 
 ### Tests
 
 ```bash
-npm run test        # 23 tests across 4 files
+npm run test        # 26 tests across 5 files
 ```
 
-The suite covers the parts that do not need a database:
-
-| File | Covers |
-| --- | --- |
-| `backend/src/utils/pagination.test.ts` | page/limit clamping, skip maths, search filters, date parsing, day boundaries |
-| `backend/src/utils/ApiError.test.ts` | status helpers, operational flag, validation details |
-| `backend/src/utils/ApiResponse.test.ts` | response envelope and pagination metadata |
-| `backend/src/utils/password.test.ts` | bcrypt hashing and verification |
-
+The suite covers the parts that do not need a database:
+
+| File | Covers |
+| --- | --- |
+| `backend/src/utils/pagination.test.ts` | page/limit clamping, skip maths, search filters, date parsing, day boundaries |
+| `backend/src/utils/ApiError.test.ts` | status helpers, operational flag, validation details |
+| `backend/src/utils/ApiResponse.test.ts` | response envelope and pagination metadata |
+| `backend/src/utils/password.test.ts` | bcrypt hashing and verification |
+| `backend/src/services/query-shape.test.ts` | relation-safe student/mentor search and unassigned-student dashboard queries |
+
+## Flutter app (all three roles)
+
+`mobile/` is a single Flutter app used by admins, mentors and students. The
+bottom navigation is built from the signed-in user's role (`ADMIN`, `MENTOR`,
+`STUDENT`), resolved from `GET /api/auth/me`.
+
+Prerequisites: Flutter SDK 3.x with Dart 3.10+ (the web build needs a Chrome
+device). The app talks to the same Express API as the web dashboard.
+
+```bash
+cd mobile
+flutter pub get
+flutter test
+flutter analyze
+
+# Web (port 19010 is already allowed by backend CORS_ORIGINS)
+flutter run -d chrome --web-port=19010 \
+  --dart-define=EDUFLOW_API_URL=http://localhost:5000/api
+
+# Android emulator / iOS simulator
+flutter run --dart-define=EDUFLOW_API_URL=http://10.0.2.2:5000/api
+```
+
+The API URL can also be changed at runtime from **Profile -> Server URL** on
+the device, which is handy when the backend is not on localhost. Defaults are
+`http://localhost:5000/api` on web and `http://10.0.2.2:5000/api` on mobile.
+
+### End-to-end workflow
+
+1. **Admin** signs in, opens **Students**, taps **+ Add student**, fills in the
+   name, email, temporary password, batch and status. The account is created
+   through `POST /api/admin/students` and appears in the directory immediately.
+   From a student's detail sheet the admin can change batch/status, reset the
+   password, and view attendance, assignments and marks.
+2. **Student** signs in with the credentials the admin provided (demo:
+   `student.alice@eduflow.app` / `Student@123`). **Home** shows progress, marks,
+   attendance and upcoming work; **Courses** opens course lessons and lets the
+   student mark lessons complete; **Tasks** shows assignments and submissions;
+   **Attendance** shows the daily record. No second app is needed.
+3. **Mentor** signs in and sees **Students** (all assigned students with
+   attendance %, marks and progress, plus a detail view with per-student
+   history), **Attendance** (batch/date sheet that can be saved), and **Tasks**
+   (assignments, submissions, grading and announcements). The React dashboard
+   exposes the same workflows at http://localhost:5173.
+
+Tokens are persisted with `shared_preferences` so a reload keeps the user
+signed in; a 401 triggers a refresh-token retry, then sign-out. For production
+use `flutter_secure_storage` (or platform keychain/keystore) instead.
+
 ## Production deployment (Render + MongoDB Atlas)
 
 ### 1. Create the Atlas cluster

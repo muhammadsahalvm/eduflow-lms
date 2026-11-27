@@ -236,8 +236,8 @@ export function MentorMessagesPage() {
             value={content}
             placeholder={
               selectedStudent
-                ? `Message ${fullName(selectedStudent.user.firstName, selectedStudent.user.lastName)}...`
-                : `Message ${batches.find((b) => b.id === batchId)?.name ?? "batch"}...`
+                ? `Message ${fullName(selectedStudent.user.firstName, selectedStudent.user.lastName)}…`
+                : `Message ${batches.find((b) => b.id === batchId)?.name ?? "batch"}…`
             }
             onChange={(e) => setContent(e.target.value)}
             onKeyDown={(e) => {

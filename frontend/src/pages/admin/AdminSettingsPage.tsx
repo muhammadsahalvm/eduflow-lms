@@ -64,7 +64,7 @@ export function AdminSettingsPage() {
   }
 
   if (loading) {
-    return <p className="py-12 text-center text-sm text-muted-foreground">Loading settings...</p>
+    return <p className="py-12 text-center text-sm text-muted-foreground">Loading settings…</p>
   }
 
   return (
@@ -74,7 +74,7 @@ export function AdminSettingsPage() {
         description="Configure institute-wide preferences."
         actions={
           <Button onClick={save} disabled={saving}>
-            <Save /> {saving ? "Saving..." : "Save settings"}
+            <Save /> {saving ? "Saving…" : "Save settings"}
           </Button>
         }
       />

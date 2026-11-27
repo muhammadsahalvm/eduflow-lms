@@ -8,10 +8,10 @@ type StatTone = "primary" | "success" | "warning" | "danger" | "info" | "neutral
 
 const TONE_STYLES: Record<StatTone, string> = {
   primary: "bg-primary/10 text-primary",
-  success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  danger: "bg-red-500/10 text-red-600 dark:text-red-400",
-  info: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  success: "bg-positive-soft text-positive dark:text-positive",
+  warning: "bg-caution-soft text-caution dark:text-caution",
+  danger: "bg-negative-soft text-negative dark:text-negative",
+  info: "bg-info-soft text-info dark:text-info",
   neutral: "bg-muted text-muted-foreground",
 }
 
@@ -44,17 +44,17 @@ export function StatCard({
     <CardContent className="p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="label-micro text-muted-foreground">{title}</p>
-        <Icon className={cn("size-9 shrink-0 rounded-xl p-2", TONE_STYLES[tone])} />
+        <Icon className={cn("size-9 shrink-0 rounded-md p-2", TONE_STYLES[tone])} />
       </div>
       <p className="stat-value mt-3 text-foreground">{value}</p>
       <div className="mt-2.5">
         {trend ? (
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ",
               trendDirection === "down"
-                ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                ? "bg-negative-soft text-negative dark:text-negative"
+                : "bg-positive-soft text-positive dark:text-positive"
             )}
           >
             {trendDirection === "down" ? (
@@ -72,8 +72,8 @@ export function StatCard({
   )
 
   const cardClass = cn(
-    "group transition-all",
-    to && "cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
+    "group transition-colors",
+    to && "cursor-pointer  hover:border-primary/40 ",
     className
   )
 

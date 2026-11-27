@@ -85,9 +85,9 @@ interface AssignmentDetail extends Assignment {
 }
 
 const SUBMISSION_STATUS: Record<string, { label: string; className: string }> = {
-  SUBMITTED: { label: "Submitted", className: "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400" },
-  APPROVED: { label: "Approved", className: "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
-  REJECTED: { label: "Rejected", className: "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400" },
+  SUBMITTED: { label: "Submitted", className: "border-info bg-info-soft text-info dark:text-info" },
+  APPROVED: { label: "Approved", className: "border-positive bg-positive-soft text-positive dark:text-positive" },
+  REJECTED: { label: "Rejected", className: "border-negative bg-negative-soft text-negative dark:text-negative" },
 }
 
 export function MentorAssignmentsPage() {
@@ -166,7 +166,7 @@ export function MentorAssignmentsPage() {
       ) : (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {assignments?.map((assignment) => (
-            <Card key={assignment.id} className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+            <Card key={assignment.id} className="transition-colors  hover:border-primary/40 ">
               <CardContent className="space-y-3 p-6">
                 <div className="flex items-start justify-between gap-2">
                   <p className="truncate font-medium">{assignment.title}</p>
@@ -464,12 +464,13 @@ function AssignmentFormDialog({ open, onOpenChange, assignment, onSaved }: Assig
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground active:scale-[0.99]"
+                className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-md border border-dashed px-3 py-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
               >
                 <FileUp className="size-4" />
-                Attach a file (any type, up to 50 MB)
+                Attach file
               </button>
             )}
+            <p className="text-xs text-muted-foreground">Any type, up to 50 MB.</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -485,10 +486,10 @@ function AssignmentFormDialog({ open, onOpenChange, assignment, onSaved }: Assig
           <Button onClick={handleSubmit} disabled={submitting || uploading}>
             {uploading ? (
               <>
-                <Loader2 className="animate-spin" /> Uploading...
+                <Loader2 className="animate-spin" /> Uploading…
               </>
             ) : submitting ? (
-              "Saving..."
+              "Saving…"
             ) : isEdit ? (
               "Save changes"
             ) : (
@@ -546,7 +547,7 @@ function SubmissionsDialog({ assignmentId, onClose, onSaved }: SubmissionsDialog
           </DialogTitle>
         </DialogHeader>
         {loading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
         ) : detail ? (
           detail.submissions.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
@@ -685,7 +686,7 @@ function GradeDialog({ submission, maxMarks, onClose, onGraded }: GradeDialogPro
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : "Submit grade"}
+            {submitting ? "Saving…" : "Submit grade"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,0 +1,832 @@
+Map<String, dynamic> asMap(Object? value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+List<Map<String, dynamic>> asMaps(Object? value) => value is List
+    ? value
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList()
+    : <Map<String, dynamic>>[];
+
+String asString(Object? value, [String fallback = '']) =>
+    value == null ? fallback : value.toString();
+
+int asInt(Object? value, [int fallback = 0]) {
+  if (value is num) return value.round();
+  return int.tryParse(value.toString()) ?? fallback;
+}
+
+double asDouble(Object? value, [double fallback = 0]) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString()) ?? fallback;
+}
+
+bool asBool(Object? value) => value == true || value == 'true' || value == 1;
+
+class AuthUser {
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    required this.role,
+    required this.status,
+    this.profileImage,
+    this.studentId,
+    this.mentorId,
+    this.phone,
+  });
+
+  final String id;
+  final String email;
+  final String firstName;
+  final String lastName;
+  final String role;
+  final String status;
+  final String? profileImage;
+  final String? studentId;
+  final String? mentorId;
+  final String? phone;
+
+  String get fullName => '$firstName $lastName'.trim().isEmpty
+      ? email
+      : '$firstName $lastName'.trim();
+
+  factory AuthUser.fromLogin(Map<String, dynamic> json) => AuthUser(
+    id: asString(json['id']),
+    email: asString(json['email']),
+    firstName: asString(json['firstName']),
+    lastName: asString(json['lastName']),
+    role: asString(json['role'], 'STUDENT'),
+    status: asString(json['status'], 'ACTIVE'),
+    profileImage: json['profileImage'] as String?,
+    studentId: json['studentId'] as String?,
+    mentorId: json['mentorId'] as String?,
+  );
+
+  factory AuthUser.fromMe(Map<String, dynamic> json) {
+    final student = asMap(json['student']);
+    final mentor = asMap(json['mentor']);
+    return AuthUser(
+      id: asString(json['id']),
+      email: asString(json['email']),
+      firstName: asString(json['firstName']),
+      lastName: asString(json['lastName']),
+      role: asString(json['role'], 'STUDENT'),
+      status: asString(json['status'], 'ACTIVE'),
+      profileImage: json['profileImage'] as String?,
+      phone: json['phone'] as String?,
+      studentId: student['id'] as String?,
+      mentorId: mentor['id'] as String?,
+    );
+  }
+}
+
+class AdminDashboard {
+  const AdminDashboard({
+    required this.totalStudents,
+    required this.totalMentors,
+    required this.totalBatches,
+    required this.totalCourses,
+    required this.todayAttendance,
+    required this.submissionRate,
+    required this.gradingRate,
+    required this.activities,
+    required this.announcements,
+    required this.assignments,
+  });
+
+  final int totalStudents;
+  final int totalMentors;
+  final int totalBatches;
+  final int totalCourses;
+  final int todayAttendance;
+  final int submissionRate;
+  final int gradingRate;
+  final List<Notice> activities;
+  final List<Notice> announcements;
+  final List<Notice> assignments;
+
+  factory AdminDashboard.fromJson(Map<String, dynamic> json) {
+    final stats = asMap(json['stats']);
+    return AdminDashboard(
+      totalStudents: asInt(stats['totalStudents']),
+      totalMentors: asInt(stats['totalMentors']),
+      totalBatches: asInt(stats['totalBatches']),
+      totalCourses: asInt(stats['totalCourses']),
+      todayAttendance: asInt(stats['todayAttendance']),
+      submissionRate: asInt(stats['assignmentSubmissionRate']),
+      gradingRate: asInt(stats['submissionGradingRate']),
+      activities: asMaps(json['recentActivities']).map((item) {
+        final person = asMap(item['user']);
+        return Notice(
+          id: asString(item['id']),
+          title: asString(item['action'], 'Activity'),
+          content:
+              '${person['firstName'] ?? ''} ${person['lastName'] ?? ''}, ${asString(person['role'])}'
+                  .trim(),
+          createdAt: item['createdAt'] as String?,
+        );
+      }).toList(),
+      announcements: asMaps(json['upcomingAnnouncements'])
+          .map((item) => Notice.fromJson(item, contentKey: 'content'))
+          .toList(),
+      assignments: asMaps(json['upcomingAssignments']).map((item) {
+        final batch = asMap(item['batch']);
+        return Notice(
+          id: asString(item['id']),
+          title: asString(item['title']),
+          content: '${asString(batch['name'])} (${asString(batch['code'])})',
+          createdAt: item['dueDate'] as String?,
+        );
+      }).toList(),
+    );
+  }
+}
+
+class Notice {
+  const Notice({
+    required this.id,
+    required this.title,
+    required this.content,
+    this.createdAt,
+    this.author,
+    this.isRead = true,
+    this.type,
+  });
+
+  final String id;
+  final String title;
+  final String content;
+  final String? createdAt;
+  final String? author;
+  final bool isRead;
+  final String? type;
+
+  factory Notice.fromJson(
+    Map<String, dynamic> json, {
+    String contentKey = 'body',
+  }) {
+    final authorMap = asMap(json['author']);
+    return Notice(
+      id: asString(json['id']),
+      title: asString(json['title']),
+      content: asString(json[contentKey]),
+      createdAt: (json['createdAt'] ?? json['publishedAt']) as String?,
+      author: authorMap.isEmpty
+          ? null
+          : '${authorMap['firstName'] ?? ''} ${authorMap['lastName'] ?? ''}'
+                .trim(),
+      isRead: json['isRead'] == null ? true : asBool(json['isRead']),
+      type: json['type'] as String?,
+    );
+  }
+}
+
+class StudentRow {
+  const StudentRow({
+    required this.id,
+    required this.admissionNumber,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.status,
+    required this.batchName,
+    required this.attendancePercent,
+  });
+
+  final String id;
+  final String admissionNumber;
+  final String name;
+  final String email;
+  final String? phone;
+  final String status;
+  final String? batchName;
+  final int attendancePercent;
+
+  factory StudentRow.fromJson(Map<String, dynamic> json) {
+    final user = asMap(json['user']);
+    final summary = asMap(json['attendanceSummary']);
+    final attendanceCount = asInt(json['attendanceCount']);
+    final present = asInt(summary['PRESENT']) + asInt(summary['LATE']);
+    final batch = asMap(json['batch']);
+    return StudentRow(
+      id: asString(json['id']),
+      admissionNumber: asString(json['admissionNumber']),
+      name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
+      email: asString(user['email']),
+      phone: user['phone'] as String?,
+      status: asString(user['status'], 'ACTIVE'),
+      batchName: batch['name'] as String?,
+      attendancePercent: attendanceCount == 0
+          ? 0
+          : (present * 100 ~/ attendanceCount),
+    );
+  }
+}
+
+class StudentDetail {
+  const StudentDetail({
+    required this.id,
+    required this.admissionNumber,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.status,
+    required this.batchName,
+    required this.courseTitle,
+    required this.gender,
+    required this.parentName,
+    required this.parentPhone,
+    required this.emergencyContact,
+    required this.stats,
+    required this.attendance,
+    required this.submissions,
+  });
+
+  final String id;
+  final String admissionNumber;
+  final String name;
+  final String email;
+  final String? phone;
+  final String status;
+  final String? batchName;
+  final String? courseTitle;
+  final String? gender;
+  final String? parentName;
+  final String? parentPhone;
+  final String? emergencyContact;
+  final StudentStats stats;
+  final List<AttendanceRecord> attendance;
+  final List<Submission> submissions;
+
+  factory StudentDetail.fromJson(Map<String, dynamic> json) {
+    final user = asMap(json['user']);
+    final batch = asMap(json['batch']);
+    final course = asMap(batch['course']);
+    return StudentDetail(
+      id: asString(json['id']),
+      admissionNumber: asString(json['admissionNumber']),
+      name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
+      email: asString(user['email']),
+      phone: user['phone'] as String?,
+      status: asString(user['status'], 'ACTIVE'),
+      batchName: batch['name'] as String?,
+      courseTitle: course['title'] as String?,
+      gender: json['gender'] as String?,
+      parentName: json['parentName'] as String?,
+      parentPhone: json['parentPhone'] as String?,
+      emergencyContact: json['emergencyContact'] as String?,
+      stats: StudentStats.fromJson(asMap(json['stats'])),
+      attendance: asMaps(json['attendance'])
+          .map(AttendanceRecord.fromJson)
+          .toList(),
+      submissions: asMaps(json['submissions'])
+          .map(Submission.fromJson)
+          .toList(),
+    );
+  }
+}
+
+class StudentStats {
+  const StudentStats({
+    required this.attendancePercent,
+    required this.attendanceRecords,
+    required this.assignmentsSubmitted,
+    required this.averageMarks,
+    required this.courseProgress,
+    this.upcomingAssignments = 0,
+  });
+
+  final int attendancePercent;
+  final int attendanceRecords;
+  final int assignmentsSubmitted;
+  final int averageMarks;
+  final int courseProgress;
+  final int upcomingAssignments;
+
+  factory StudentStats.fromJson(Map<String, dynamic> json) => StudentStats(
+    attendancePercent: asInt(json['attendancePercent']),
+    attendanceRecords: asInt(json['attendanceRecords']),
+    assignmentsSubmitted: asInt(json['assignmentsSubmitted']),
+    averageMarks: asInt(json['averageMarks']),
+    courseProgress: asInt(
+      json['courseProgress'] ?? json['courseProgressPercent'],
+    ),
+    upcomingAssignments: asInt(json['upcomingAssignments']),
+  );
+}
+
+class AttendanceRecord {
+  const AttendanceRecord({
+    required this.id,
+    required this.date,
+    required this.status,
+    this.remarks,
+    this.batchName,
+  });
+
+  final String id;
+  final String? date;
+  final String status;
+  final String? remarks;
+  final String? batchName;
+
+  factory AttendanceRecord.fromJson(Map<String, dynamic> json) {
+    final batch = asMap(json['batch']);
+    return AttendanceRecord(
+      id: asString(json['id']),
+      date: json['date'] as String?,
+      status: asString(json['status']),
+      remarks: json['remarks'] as String?,
+      batchName: batch['name'] as String?,
+    );
+  }
+}
+
+class AttendanceHistory {
+  const AttendanceHistory({
+    required this.records,
+    required this.total,
+    required this.percent,
+    required this.summary,
+  });
+
+  final List<AttendanceRecord> records;
+  final int total;
+  final int percent;
+  final Map<String, dynamic> summary;
+
+  factory AttendanceHistory.fromJson(Map<String, dynamic> json) =>
+      AttendanceHistory(
+        records: asMaps(json['records'])
+            .map(AttendanceRecord.fromJson)
+            .toList(),
+        total: asInt(json['total']),
+        percent: asInt(json['attendancePercent']),
+        summary: asMap(json['summary']),
+      );
+}
+
+class Submission {
+  const Submission({
+    required this.id,
+    required this.status,
+    this.marks,
+    this.feedback,
+    this.submittedAt,
+    this.gradedAt,
+    this.studentName,
+    this.studentEmail,
+    this.assignmentTitle,
+    this.maxMarks,
+  });
+
+  final String id;
+  final String status;
+  final int? marks;
+  final String? feedback;
+  final String? submittedAt;
+  final String? gradedAt;
+  final String? studentName;
+  final String? studentEmail;
+  final String? assignmentTitle;
+  final int? maxMarks;
+
+  factory Submission.fromJson(Map<String, dynamic> json) {
+    final student = asMap(json['student']);
+    final user = asMap(student['user']);
+    final assignment = asMap(json['assignment']);
+    return Submission(
+      id: asString(json['id']),
+      status: asString(json['status'], 'SUBMITTED'),
+      marks: json['marks'] is num ? asInt(json['marks']) : null,
+      feedback: json['feedback'] as String?,
+      submittedAt: json['submittedAt'] as String?,
+      gradedAt: json['gradedAt'] as String?,
+      studentName: user.isEmpty
+          ? null
+          : '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
+      studentEmail: user['email'] as String?,
+      assignmentTitle: assignment['title'] as String?,
+      maxMarks: assignment['maxMarks'] is num
+          ? asInt(assignment['maxMarks'])
+          : null,
+    );
+  }
+}
+
+class StudentDashboard {
+  const StudentDashboard({
+    required this.batchName,
+    required this.courseTitle,
+    required this.stats,
+    required this.courseProgress,
+    required this.assignments,
+    required this.notices,
+    required this.marks,
+  });
+
+  final String? batchName;
+  final String? courseTitle;
+  final StudentStats stats;
+  final List<CourseProgress> courseProgress;
+  final List<Assignment> assignments;
+  final List<Notice> notices;
+  final List<Submission> marks;
+
+  factory StudentDashboard.fromJson(Map<String, dynamic> json) {
+    final batch = asMap(json['batch']);
+    final course = asMap(batch['course']);
+    return StudentDashboard(
+      batchName: batch['name'] as String?,
+      courseTitle: course['title'] as String?,
+      stats: StudentStats.fromJson(asMap(json['stats'])),
+      courseProgress: asMaps(json['courseProgress'])
+          .map(
+            (item) => CourseProgress(
+              courseId: asString(item['courseId']),
+              title: asString(item['title']),
+              color: item['color'] as String?,
+              percent: asInt(item['progressPercent']),
+            ),
+          )
+          .toList(),
+      assignments: asMaps(json['upcomingAssignments'])
+          .map(Assignment.fromJson)
+          .toList(),
+      notices: asMaps(json['recentNotices'])
+          .map((item) => Notice.fromJson(item, contentKey: 'content'))
+          .toList(),
+      marks: asMaps(json['latestMarks']).map(Submission.fromJson).toList(),
+    );
+  }
+}
+
+class CourseProgress {
+  const CourseProgress({
+    required this.courseId,
+    required this.title,
+    required this.percent,
+    this.color,
+  });
+
+  final String courseId;
+  final String title;
+  final int percent;
+  final String? color;
+}
+
+class Course {
+  const Course({
+    required this.id,
+    required this.title,
+    required this.code,
+    required this.color,
+    required this.description,
+    required this.completedLessons,
+    required this.totalLessons,
+    required this.modules,
+  });
+
+  final String id;
+  final String title;
+  final String code;
+  final String? color;
+  final String? description;
+  final int completedLessons;
+  final int totalLessons;
+  final List<CourseModule> modules;
+
+  int get percent =>
+      totalLessons == 0 ? 0 : (completedLessons * 100 ~/ totalLessons);
+
+  factory Course.fromJson(Map<String, dynamic> json) => Course(
+    id: asString(json['id']),
+    title: asString(json['title']),
+    code: asString(json['code']),
+    color: json['color'] as String?,
+    description: json['description'] as String?,
+    completedLessons: asInt(json['completedLessons']),
+    totalLessons: asInt(json['totalLessons']),
+    modules: asMaps(json['modules']).map(CourseModule.fromJson).toList(),
+  );
+}
+
+class CourseModule {
+  const CourseModule({
+    required this.id,
+    required this.title,
+    required this.lessons,
+  });
+
+  final String id;
+  final String title;
+  final List<Lesson> lessons;
+
+  factory CourseModule.fromJson(Map<String, dynamic> json) => CourseModule(
+    id: asString(json['id']),
+    title: asString(json['title']),
+    lessons: asMaps(json['lessons']).map(Lesson.fromJson).toList(),
+  );
+}
+
+class Lesson {
+  const Lesson({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.duration,
+    required this.completed,
+    required this.progressPercent,
+    this.videoUrl,
+    this.attachmentUrl,
+    this.attachmentName,
+  });
+
+  final String id;
+  final String title;
+  final String? description;
+  final int duration;
+  final bool completed;
+  final int progressPercent;
+  final String? videoUrl;
+  final String? attachmentUrl;
+  final String? attachmentName;
+
+  factory Lesson.fromJson(Map<String, dynamic> json) => Lesson(
+    id: asString(json['id']),
+    title: asString(json['title']),
+    description: json['description'] as String?,
+    duration: asInt(json['duration']),
+    completed: asBool(json['completed']),
+    progressPercent: asInt(json['progressPercent']),
+    videoUrl: json['videoUrl'] as String?,
+    attachmentUrl: json['attachmentUrl'] as String?,
+    attachmentName: json['attachmentName'] as String?,
+  );
+}
+
+class Assignment {
+  const Assignment({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.dueDate,
+    required this.maxMarks,
+    required this.batchName,
+    required this.courseTitle,
+    required this.status,
+    this.mySubmission,
+    this.submissions,
+    this.submissionCount,
+    this.gradedCount,
+  });
+
+  final String id;
+  final String title;
+  final String? description;
+  final String? dueDate;
+  final int maxMarks;
+  final String? batchName;
+  final String? courseTitle;
+  final String status;
+  final Submission? mySubmission;
+  final List<Submission>? submissions;
+  final int? submissionCount;
+  final int? gradedCount;
+
+  factory Assignment.fromJson(Map<String, dynamic> json) {
+    final batch = asMap(json['batch']);
+    final course = asMap(json['course']);
+    final stats = asMap(json['submissionStats']);
+    final mine = asMap(json['mySubmission']);
+    return Assignment(
+      id: asString(json['id']),
+      title: asString(json['title']),
+      description: json['description'] as String?,
+      dueDate: json['dueDate'] as String?,
+      maxMarks: asInt(json['maxMarks'], 100),
+      batchName: batch['name'] as String?,
+      courseTitle: course['title'] as String?,
+      status: asString(json['status'], 'PUBLISHED'),
+      mySubmission: mine.isEmpty ? null : Submission.fromJson(mine),
+      submissions: json['submissions'] is List
+          ? asMaps(json['submissions']).map(Submission.fromJson).toList()
+          : null,
+      submissionCount: json['submissionStats'] != null
+          ? asInt(stats['total'])
+          : null,
+      gradedCount: json['submissionStats'] != null
+          ? asInt(stats['graded'])
+          : null,
+    );
+  }
+}
+
+class BatchRow {
+  const BatchRow({
+    required this.id,
+    required this.name,
+    required this.code,
+    required this.courseTitle,
+    required this.status,
+    required this.studentCount,
+    required this.mentorName,
+    this.capacity,
+  });
+
+  final String id;
+  final String name;
+  final String code;
+  final String courseTitle;
+  final String status;
+  final int studentCount;
+  final String? mentorName;
+  final int? capacity;
+
+  factory BatchRow.fromJson(Map<String, dynamic> json) {
+    final course = asMap(json['course']);
+    final mentor = asMap(json['mentor']);
+    final mentorUser = asMap(mentor['user']);
+    final count = asMap(json['_count']);
+    return BatchRow(
+      id: asString(json['id']),
+      name: asString(json['name']),
+      code: asString(json['code']),
+      courseTitle: asString(course['title']),
+      status: asString(json['status'], 'ACTIVE'),
+      studentCount: asInt(count['students']),
+      capacity: json['capacity'] is num ? asInt(json['capacity']) : null,
+      mentorName: mentorUser.isEmpty
+          ? null
+          : '${mentorUser['firstName'] ?? ''} ${mentorUser['lastName'] ?? ''}'
+                .trim(),
+    );
+  }
+}
+
+class MentorRow {
+  const MentorRow({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.department,
+    this.batchCount,
+  });
+
+  final String id;
+  final String name;
+  final String email;
+  final String? department;
+  final int? batchCount;
+
+  factory MentorRow.fromJson(Map<String, dynamic> json) {
+    final user = asMap(json['user']);
+    return MentorRow(
+      id: asString(json['id']),
+      name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
+      email: asString(user['email']),
+      department: json['department'] as String?,
+      batchCount: json['batches'] is List
+          ? asMaps(json['batches']).length
+          : null,
+    );
+  }
+}
+
+class MentorDashboard {
+  const MentorDashboard({
+    required this.stats,
+    required this.batches,
+    required this.assignments,
+    required this.progress,
+    required this.announcements,
+  });
+
+  final Map<String, dynamic> stats;
+  final List<BatchRow> batches;
+  final List<Assignment> assignments;
+  final List<CourseProgress> progress;
+  final List<Notice> announcements;
+
+  factory MentorDashboard.fromJson(Map<String, dynamic> json) =>
+      MentorDashboard(
+        stats: asMap(json['stats']),
+        batches: asMaps(json['batches']).map(BatchRow.fromJson).toList(),
+        assignments: asMaps(json['assignments'])
+            .map(Assignment.fromJson)
+            .toList(),
+        progress: asMaps(json['progressData'])
+            .map(
+              (item) => CourseProgress(
+                courseId: '',
+                title: asString(item['batch']),
+                percent: asInt(item['progressPercent']),
+              ),
+            )
+            .toList(),
+        announcements: asMaps(json['announcements'])
+            .map((item) => Notice.fromJson(item, contentKey: 'content'))
+            .toList(),
+      );
+}
+
+class MentorStudent {
+  const MentorStudent({
+    required this.id,
+    required this.admissionNumber,
+    required this.name,
+    required this.email,
+    required this.batchName,
+    required this.stats,
+  });
+
+  final String id;
+  final String admissionNumber;
+  final String name;
+  final String email;
+  final String? batchName;
+  final StudentStats stats;
+
+  factory MentorStudent.fromJson(Map<String, dynamic> json) {
+    final user = asMap(json['user']);
+    final batch = asMap(json['batch']);
+    return MentorStudent(
+      id: asString(json['id']),
+      admissionNumber: asString(json['admissionNumber']),
+      name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
+      email: asString(user['email']),
+      batchName: batch['name'] as String?,
+      stats: StudentStats.fromJson(asMap(json['stats'])),
+    );
+  }
+}
+
+class MentorReport {
+  const MentorReport({
+    required this.students,
+    required this.batches,
+    required this.totalStudents,
+  });
+
+  final List<MentorStudent> students;
+  final List<BatchRow> batches;
+  final int totalStudents;
+
+  factory MentorReport.fromJson(Map<String, dynamic> json) => MentorReport(
+    students: asMaps(json['students']).map(MentorStudent.fromJson).toList(),
+    batches: asMaps(json['batches']).map(BatchRow.fromJson).toList(),
+    totalStudents: asInt(json['totalStudents']),
+  );
+}
+
+class AttendanceSheet {
+  const AttendanceSheet({
+    required this.batchName,
+    required this.date,
+    required this.students,
+  });
+
+  final String batchName;
+  final String? date;
+  final List<AttendanceSheetStudent> students;
+
+  factory AttendanceSheet.fromJson(Map<String, dynamic> json) {
+    final batch = asMap(json['batch']);
+    return AttendanceSheet(
+      batchName: asString(batch['name']),
+      date: json['date'] as String?,
+      students: asMaps(json['students'])
+          .map(AttendanceSheetStudent.fromJson)
+          .toList(),
+    );
+  }
+}
+
+class AttendanceSheetStudent {
+  const AttendanceSheetStudent({
+    required this.id,
+    required this.name,
+    required this.admissionNumber,
+    required this.email,
+    this.status,
+  });
+
+  final String id;
+  final String name;
+  final String admissionNumber;
+  final String email;
+  final String? status;
+
+  factory AttendanceSheetStudent.fromJson(Map<String, dynamic> json) {
+    final attendance = asMap(json['attendance']);
+    return AttendanceSheetStudent(
+      id: asString(json['id']),
+      name: asString(json['name']),
+      admissionNumber: asString(json['admissionNumber']),
+      email: asString(json['email']),
+      status: attendance['status'] as String?,
+    );
+  }
+}

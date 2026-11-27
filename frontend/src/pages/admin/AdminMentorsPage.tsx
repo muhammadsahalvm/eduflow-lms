@@ -87,7 +87,7 @@ function MentorFormDialog({ open, onOpenChange, mentor, onSaved }: MentorFormDia
       return
     }
     if (!isEdit && !form.phone.trim()) {
-      toast.error("Phone number is required — it is used as the initial password.")
+      toast.error("Phone number is required Not set it is used as the initial password.")
       return
     }
     setSubmitting(true)
@@ -156,7 +156,7 @@ function MentorFormDialog({ open, onOpenChange, mentor, onSaved }: MentorFormDia
               />
               {!isEdit ? (
                 <p className="text-xs text-muted-foreground">
-                  Used to log in — the phone number is set as the initial password.
+                  Used to log in Not set the phone number is set as the initial password.
                 </p>
               ) : null}
             </div>
@@ -167,7 +167,7 @@ function MentorFormDialog({ open, onOpenChange, mentor, onSaved }: MentorFormDia
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Create mentor"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Create mentor"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -224,7 +224,7 @@ function ResetPasswordDialog({ open, onOpenChange, mentor, onSaved }: ResetPassw
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={password.length < 8 || submitting}>
-            {submitting ? "Resetting..." : "Reset password"}
+            {submitting ? "Resetting…" : "Reset password"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -305,7 +305,7 @@ export function AdminMentorsPage() {
             ))}
           </div>
         ) : (
-          <span className="text-sm text-muted-foreground">—</span>
+          <span className="text-sm text-muted-foreground">Not set</span>
         ),
     },
     {
@@ -390,7 +390,7 @@ export function AdminMentorsPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Search name or email..."
+          placeholder="Search name or email…"
           className="w-full sm:w-72"
         />
         <Select value={status} onValueChange={(v) => { setStatus(v ?? ""); setPage(1) }}>

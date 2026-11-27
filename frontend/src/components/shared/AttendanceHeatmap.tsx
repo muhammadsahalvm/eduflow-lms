@@ -19,13 +19,13 @@ const MONTHS = [
 const cellClass = (status: string | undefined) => {
   switch (status) {
     case "PRESENT":
-      return "bg-emerald-600"
+      return "bg-positive"
     case "LATE":
-      return "bg-emerald-400"
+      return "bg-positive"
     case "LEAVE":
-      return "bg-emerald-200"
+      return "bg-positive-soft"
     case "ABSENT":
-      return "bg-red-300"
+      return "bg-negative-soft"
     default:
       return "bg-muted"
   }
@@ -134,19 +134,19 @@ export function AttendanceHeatmap({ records }: { records: HeatmapRecord[] }) {
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-[10px] rounded-[2px] bg-emerald-600" />
+          <span className="size-[10px] rounded-[2px] bg-positive" />
           {counts.PRESENT ? `${counts.PRESENT} present` : "Present"}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-[10px] rounded-[2px] bg-emerald-400" />
+          <span className="size-[10px] rounded-[2px] bg-positive" />
           {counts.LATE ? `${counts.LATE} late` : "Late"}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-[10px] rounded-[2px] bg-emerald-200" />
+          <span className="size-[10px] rounded-[2px] bg-positive-soft" />
           {counts.LEAVE ? `${counts.LEAVE} leave` : "On leave"}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-[10px] rounded-[2px] bg-red-300" />
+          <span className="size-[10px] rounded-[2px] bg-negative-soft" />
           {counts.ABSENT ? `${counts.ABSENT} absent` : "Absent"}
         </span>
         <span className="flex items-center gap-1.5">

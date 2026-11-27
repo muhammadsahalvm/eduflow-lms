@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light;
+
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Console, paper colourway. Ink is tinted to the logo's near-black; magenta is the one signal. */
+  --ef-paper: oklch(97% 0.004 315);
+  --ef-paper-2: oklch(94% 0.006 315);
+  --ef-paper-3: oklch(90% 0.008 315);
+  --ef-ink: oklch(18% 0.012 308);
+  --ef-ink-2: oklch(31% 0.018 308);
+  --ef-muted: oklch(50% 0.018 308);
+  --ef-rule: oklch(86% 0.008 315);
+  --ef-rule-2: oklch(72% 0.014 315);
+
+  --ef-signal: oklch(57% 0.222 9);
+  --ef-signal-ink: oklch(98% 0.004 315);
+  --ef-signal-soft: oklch(94% 0.035 9);
+  --ef-focus: oklch(57% 0.222 9);
+  --ef-brand: oklch(61.4% 0.239 9);
+
+  --status-positive: oklch(50% 0.13 155);
+  --status-positive-soft: oklch(94% 0.025 155);
+  --status-positive-ink: oklch(38% 0.11 155);
+  --status-caution: oklch(58% 0.13 75);
+  --status-caution-soft: oklch(95% 0.03 75);
+  --status-caution-ink: oklch(40% 0.1 75);
+  --status-negative: oklch(55% 0.19 25);
+  --status-negative-soft: oklch(95% 0.03 25);
+  --status-negative-ink: oklch(42% 0.16 25);
+  --status-info: oklch(52% 0.13 250);
+  --status-info-soft: oklch(94% 0.03 250);
+  --status-info-ink: oklch(38% 0.11 250);
+  --status-neutral: oklch(40% 0.018 308);
+  --status-neutral-soft: oklch(94% 0.008 315);
+  --status-neutral-ink: oklch(35% 0.016 308);
+
+  --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --radius-card: 6px; --radius-pill: 4px; --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.02em; --display-weight: 500;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --ef-paper: oklch(16% 0.009 308);
+  --ef-paper-2: oklch(21% 0.012 308);
+  --ef-paper-3: oklch(12% 0.008 308);
+  --ef-ink: oklch(95% 0.005 315);
+  --ef-ink-2: oklch(82% 0.01 315);
+  --ef-muted: oklch(68% 0.012 315);
+  --ef-rule: oklch(30% 0.012 308);
+  --ef-rule-2: oklch(43% 0.016 308);
+
+  --ef-signal: oklch(70% 0.19 9);
+  --ef-signal-ink: oklch(16% 0.01 308);
+  --ef-signal-soft: oklch(28% 0.06 9);
+  --ef-focus: oklch(70% 0.19 9);
+  --ef-brand: oklch(70% 0.19 9);
+
+  --status-positive: oklch(72% 0.14 155);
+  --status-positive-soft: oklch(26% 0.05 155);
+  --status-positive-ink: oklch(81% 0.12 155);
+  --status-caution: oklch(76% 0.12 75);
+  --status-caution-soft: oklch(27% 0.05 75);
+  --status-caution-ink: oklch(83% 0.11 75);
+  --status-negative: oklch(72% 0.16 25);
+  --status-negative-soft: oklch(27% 0.06 25);
+  --status-negative-ink: oklch(80% 0.14 25);
+  --status-info: oklch(74% 0.11 250);
+  --status-info-soft: oklch(26% 0.05 250);
+  --status-info-ink: oklch(82% 0.1 250);
+  --status-neutral: oklch(68% 0.012 315);
+  --status-neutral-soft: oklch(24% 0.012 308);
+  --status-neutral-ink: oklch(78% 0.012 315);
+}

@@ -96,19 +96,19 @@ interface MentorRow {
 }
 
 const HEAD_ROW = "bg-muted hover:bg-muted"
-const TH_CLASS = "text-xs font-bold uppercase tracking-wider text-muted-foreground"
+const TH_CLASS = "text-xs font-bold text-muted-foreground"
 
 const SUMMARY_PILLS: Record<string, string> = {
-  PRESENT: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  LATE: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  ABSENT: "bg-red-500/10 text-red-700 dark:text-red-400",
-  LEAVE: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  PRESENT: "bg-positive-soft text-positive dark:text-positive",
+  LATE: "bg-caution-soft text-caution dark:text-caution",
+  ABSENT: "bg-negative-soft text-negative dark:text-negative",
+  LEAVE: "bg-info-soft text-info dark:text-info",
 }
 
 const percentColor = (value: number) => {
-  if (value >= 80) return "text-emerald-600 dark:text-emerald-400"
-  if (value >= 60) return "text-amber-600 dark:text-amber-400"
-  return "text-red-600 dark:text-red-400"
+  if (value >= 80) return "text-positive dark:text-positive"
+  if (value >= 60) return "text-caution dark:text-caution"
+  return "text-negative dark:text-negative"
 }
 
 function ReportPanel({
@@ -381,7 +381,7 @@ export function AdminReportsPage() {
                             <StatusBadge status={row.status} />
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
-                            {row.remarks || "—"}
+                            {row.remarks || "Not set"}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -390,7 +390,7 @@ export function AdminReportsPage() {
                 </div>
                 {attendance.rows.length > 200 ? (
                   <p className="border-t border-border p-3 text-center text-xs text-muted-foreground">
-                    Showing latest 200 of {attendance.total} records — export for full data.
+                    Showing latest 200 of {attendance.total} records Not set export for full data.
                   </p>
                 ) : null}
               </ReportPanel>
@@ -605,7 +605,7 @@ export function AdminReportsPage() {
                             </p>
                           </TableCell>
                           <TableCell className="max-w-48 truncate text-sm">
-                            {row.batches || "—"}
+                            {row.batches || "Not set"}
                           </TableCell>
                           <TableCell className="text-center text-sm">{row.students}</TableCell>
                           <TableCell className="text-center text-sm">{row.assignmentsCreated}</TableCell>

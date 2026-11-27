@@ -20,9 +20,10 @@ import { ErrorState } from "@/components/shared/ErrorState"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useApi } from "@/hooks/useApi"
-import { timeAgo } from "@/lib/format"
+import { fullName, timeAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { DashboardStats } from "@/lib/types"
+import { attendanceProgress, nextAction } from "@/lib/student-record"
+import type { DashboardStats, Student } from "@/lib/types"
 
 interface DashboardActivity {
   id: string
@@ -38,21 +39,22 @@ interface AdminDashboardData {
 }
 
 const ACTIVITY_STYLES: Record<string, { icon: LucideIcon; className: string }> = {
-  LOGIN: { icon: Activity, className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  LOGIN: { icon: Activity, className: "bg-positive-soft text-positive dark:text-positive" },
   CREATE: { icon: Plus, className: "bg-primary/10 text-primary" },
-  UPDATE: { icon: ClipboardCheck, className: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  DELETE: { icon: UserCheck, className: "bg-red-500/10 text-red-600 dark:text-red-400" },
+  UPDATE: { icon: ClipboardCheck, className: "bg-info-soft text-info dark:text-info" },
+  DELETE: { icon: UserCheck, className: "bg-negative-soft text-negative dark:text-negative" },
 }
 
 const quickActions = [
-  { label: "Add Student", sub: "Enroll learner", icon: UserPlus, to: "/admin/students", tile: "bg-primary/10 text-primary" },
-  { label: "Create Batch", sub: "Setup cohort", icon: PackagePlus, to: "/admin/batches", tile: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  { label: "New Course", sub: "Curriculum draft", icon: BookPlus, to: "/admin/courses", tile: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  { label: "Ledger Export", sub: "PDF / XLSX data", icon: FileSpreadsheet, to: "/admin/reports", tile: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { label: "Add Student", sub: "Enroll learner", icon: UserPlus, to: "/admin/students" },
+  { label: "Create Batch", sub: "Setup cohort", icon: PackagePlus, to: "/admin/batches" },
+  { label: "New Course", sub: "Curriculum draft", icon: BookPlus, to: "/admin/courses" },
+  { label: "Ledger Export", sub: "PDF / XLSX data", icon: FileSpreadsheet, to: "/admin/reports" },
 ]
 
 export function AdminDashboardPage() {
   const { data, loading, error, refetch } = useApi<AdminDashboardData>("/admin/dashboard")
+  const roster = useApi<Student[]>("/admin/students?limit=5")
 
   if (loading) return <PageLoader />
   if (error || !data) {
@@ -70,7 +72,7 @@ export function AdminDashboardPage() {
     <div className="animate-page space-y-6">
       <PageHeader
         title="Institution Dashboard"
-        description="Real-time pulse of students, mentors, batches and courses."
+        description="Records for students, mentors, batches and courses."
         actions={
           <Link to="/admin/students">
             <Button>
@@ -93,7 +95,7 @@ export function AdminDashboardPage() {
           title="Total Mentors"
           value={stats.totalMentors}
           icon={UserCheck}
-          tone="info"
+          tone="neutral"
           hint="On faculty"
           to="/admin/mentors"
         />
@@ -101,51 +103,90 @@ export function AdminDashboardPage() {
           title="Batches"
           value={stats.totalBatches}
           icon={BookOpen}
-          tone="success"
-          hint="Running cohorts"
+          tone="neutral"
+          hint="Cohorts on record"
           to="/admin/batches"
         />
         <StatCard
           title="Courses"
           value={stats.totalCourses}
           icon={Library}
-          tone="warning"
+          tone="neutral"
           hint="Curriculum catalog"
           to="/admin/courses"
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-4">
-        <Card className="lg:col-span-1 xl:col-span-1">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
+            <CardTitle>Student records</CardTitle>
+            <Link to="/admin/students" className="text-xs text-muted-foreground hover:text-foreground">
+              Open roster
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {roster.loading ? (
+              <p className="text-sm text-muted-foreground">Loading student records…</p>
+            ) : roster.error ? (
+              <p className="text-sm text-muted-foreground">Student records could not be loaded.</p>
+            ) : !roster.data || roster.data.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No students yet.</p>
+            ) : (
+              <div className="divide-y divide-border">
+                {roster.data.map((student) => (
+                  <div
+                    key={student.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {fullName(student.user.firstName, student.user.lastName)}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">{student.user.email}</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{student.batch?.name ?? "No batch"}</span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="stat-value text-info">{attendanceProgress(student)}%</span>
+                      <span className="text-xs text-muted-foreground">attendance</span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{nextAction(student)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-1">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
             <CardTitle>Direct Dispatch</CardTitle>
-            <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <span className="text-xs font-bold  text-muted-foreground">
               Quick actions
             </span>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
+          <CardContent className="divide-y divide-border px-0 py-0">
             {quickActions.map((action) => (
               <Link
                 key={action.to}
                 to={action.to}
-                className="group flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:scale-[0.98]"
+                className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40"
               >
-                <action.icon className={cn("size-8 rounded-lg p-1.5", action.tile)} />
-                <span className="break-words text-sm font-semibold leading-tight">{action.label}</span>
-                <span className="break-words text-xs text-muted-foreground">{action.sub}</span>
+                <action.icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{action.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{action.sub}</span>
               </Link>
             ))}
           </CardContent>
         </Card>
+      </div>
 
+      <div className="grid gap-4 lg:grid-cols-3">
         <Link to="/admin/activity" className="group lg:col-span-2">
-          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
+          <Card className="h-full transition-colors group- group-hover:border-primary/40 group-">
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
               <CardTitle>Operational Audit Log</CardTitle>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Stream active
-              </span>
+              <span className="text-xs text-muted-foreground">Recent entries</span>
             </CardHeader>
             <CardContent className="space-y-1">
               {recentActivities.length === 0 ? (
@@ -154,15 +195,15 @@ export function AdminDashboardPage() {
                 recentActivities.slice(0, 6).map((activity) => {
                   const activityStyle = ACTIVITY_STYLES[activity.type] ?? {
                     icon: Activity,
-                    className: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+                    className: "bg-neutral-soft text-neutral dark:text-neutral",
                   }
                   return (
                     <div
                       key={activity.id}
-                      className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/40"
+                      className="flex items-center justify-between gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted/40"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-xl", activityStyle.className)}>
+                        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", activityStyle.className)}>
                           <activityStyle.icon className="size-4" />
                         </span>
                         <div className="min-w-0">
@@ -185,7 +226,7 @@ export function AdminDashboardPage() {
           </Card>
         </Link>
 
-        <Card className="lg:col-span-3 xl:col-span-1 xl:col-start-4">
+        <Card className="lg:col-span-1">
           <CardHeader className="pb-3">
             <CardTitle>Institution Health</CardTitle>
           </CardHeader>
@@ -200,7 +241,7 @@ export function AdminDashboardPage() {
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-primary transition-all"
+                    className="h-full rounded-full bg-info transition-colors"
                     style={{ width: `${stats.assignmentSubmissionRate}%` }}
                   />
                 </div>
@@ -212,13 +253,13 @@ export function AdminDashboardPage() {
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    className="h-full rounded-full bg-info transition-colors"
                     style={{ width: `${stats.submissionGradingRate}%` }}
                   />
                 </div>
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2.5">
               <span className="text-sm text-muted-foreground">Attendance today</span>
               <span className="text-sm font-bold">{stats.todayAttendance} records</span>
             </div>

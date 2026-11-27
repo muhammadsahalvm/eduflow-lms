@@ -1,0 +1,65 @@
+import '../core/api_client.dart';
+import '../models/models.dart';
+
+class StudentRepository {
+  StudentRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<StudentDashboard> dashboard() async {
+    final result = await _api.get('/student/dashboard');
+    return StudentDashboard.fromJson(asMap(result.data));
+  }
+
+  Future<List<Course>> courses() async {
+    final result = await _api.get('/student/courses');
+    return asMaps(result.data).map(Course.fromJson).toList();
+  }
+
+  Future<Course> course(String id) async {
+    final result = await _api.get('/student/courses/$id');
+    return Course.fromJson(asMap(result.data));
+  }
+
+  Future<void> markLesson(String lessonId, {required bool completed}) =>
+      _api.post('/student/lessons/$lessonId/progress', {
+        'completed': completed,
+        'progressPercent': completed ? 100 : 0,
+      });
+
+  Future<List<Assignment>> assignments() async {
+    final result = await _api.get('/student/assignments');
+    return asMaps(result.data).map(Assignment.fromJson).toList();
+  }
+
+  Future<void> submitAssignment(String id, String content) =>
+      _api.post('/student/assignments/$id/submit', {'content': content});
+
+  Future<AttendanceHistory> attendance() async {
+    final result = await _api.get('/student/attendance');
+    return AttendanceHistory.fromJson(asMap(result.data));
+  }
+
+  Future<List<Notice>> announcements() async {
+    final result = await _api.get('/student/announcements', {'limit': 20});
+    return asMaps(result.data)
+        .map((item) => Notice.fromJson(item, contentKey: 'content'))
+        .toList();
+  }
+
+  Future<List<Notice>> notifications() async {
+    final result = await _api.get('/student/notifications', {'limit': 20});
+    return asMaps(result.data).map(Notice.fromJson).toList();
+  }
+
+  Future<void> markNotificationRead(String id) =>
+      _api.patch('/student/notifications/$id/read');
+
+  Future<void> markAllNotificationsRead() =>
+      _api.patch('/student/notifications/read-all');
+
+  Future<Map<String, dynamic>> profile() async {
+    final result = await _api.get('/auth/me');
+    return asMap(result.data);
+  }
+}

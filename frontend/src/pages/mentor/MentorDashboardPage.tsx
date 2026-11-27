@@ -95,7 +95,7 @@ export function MentorDashboardPage() {
             <CalendarDays className="size-4 text-primary" />
             Today&apos;s Schedule
           </CardTitle>
-          <Badge variant="secondary" className="uppercase tracking-wide">
+          <Badge variant="secondary" className="">
             {dayLabel}
           </Badge>
         </CardHeader>
@@ -103,7 +103,7 @@ export function MentorDashboardPage() {
           {todayClasses.length === 0 ? (
             <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
               <Clock className="size-4" />
-              No classes scheduled for today. Enjoy the free day!
+              No classes scheduled today.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -111,16 +111,16 @@ export function MentorDashboardPage() {
                 <li key={batch.id}>
                   <Link
                     to="/mentor/batches"
-                    className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-muted/60"
+                    className="flex items-center gap-3 rounded-md border border-border bg-muted/30 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-muted/60"
                   >
                     <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-sm font-bold text-primary">
                       <Clock className="size-3.5" />
-                      {batch.classTime || "—"}
+                      {batch.classTime || "Not set"}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">
                         {batch.name}{" "}
-                        <span className="ml-1 text-[11px] font-bold uppercase tracking-wide text-primary">
+                        <span className="ml-1 text-xs font-bold  text-primary">
                           {batch.code}
                         </span>
                       </span>
@@ -140,13 +140,13 @@ export function MentorDashboardPage() {
       </Card>
 
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="My Batches" value={stats.batches} icon={BookOpen} tone="primary" hint="Assigned cohorts" to="/mentor/batches" />
+        <StatCard title="My Batches" value={stats.batches} icon={BookOpen} tone="neutral" hint="Assigned cohorts" to="/mentor/batches" />
         <StatCard title="Total Students" value={stats.totalStudents} icon={Users} tone="info" hint="Across your batches" to="/mentor/batches" />
         <StatCard
           title="Attendance Today"
           value={stats.todayAttendanceMarked}
           icon={CalendarCheck}
-          tone="success"
+          tone="info"
           hint={stats.todayAttendanceMarked === 0 ? "Not marked yet" : "records saved"}
           to="/mentor/attendance"
         />
@@ -162,7 +162,7 @@ export function MentorDashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Link to="/mentor/batches" className="group">
-          <Card className="transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
+          <Card className="transition-colors group- group-hover:border-primary/40 group-">
             <CardHeader>
               <CardTitle>My Batches</CardTitle>
             </CardHeader>
@@ -181,7 +181,7 @@ export function MentorDashboardPage() {
                           <p className="truncate text-sm font-medium">
                             <span
                               className="mr-2 inline-block size-2.5 rounded-full"
-                              style={{ background: batch.course.color ?? "#6366f1" }}
+                              style={{ background: batch.course.color ?? "var(--color-info)" }}
                             />
                             {batch.name}
                           </p>
@@ -195,15 +195,9 @@ export function MentorDashboardPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${progress}%`,
-                              background: batch.course.color ?? "#6366f1",
-                            }}
-                          />
+                          <div className="h-full rounded-full bg-info" style={{ width: `${progress}%` }} />
                         </div>
-                        <span className="text-xs text-muted-foreground">{progress}%</span>
+                        <span className="text-xs font-bold text-info">{progress}%</span>
                       </div>
                     </li>
                   )
@@ -215,7 +209,7 @@ export function MentorDashboardPage() {
         </Link>
 
         <Link to="/mentor/assignments" className="group">
-          <Card className="transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
+          <Card className="transition-colors group- group-hover:border-primary/40 group-">
             <CardHeader>
               <CardTitle>Upcoming Assignments</CardTitle>
             </CardHeader>
@@ -245,7 +239,7 @@ export function MentorDashboardPage() {
       </div>
 
       <Link to="/mentor/announcements" className="group">
-        <Card className="transition-all group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md">
+        <Card className="transition-colors group- group-hover:border-primary/40 group-">
           <CardHeader>
             <CardTitle>Recent Announcements</CardTitle>
           </CardHeader>

@@ -41,7 +41,7 @@ export function DataTable<T>({
 
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card py-12 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-md border border-dashed bg-card py-12 text-center">
         <p className="text-sm text-muted-foreground">{emptyMessage}</p>
         {emptyAction}
       </div>
@@ -49,7 +49,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
+    <div className="overflow-x-auto rounded-md border border-border bg-card shadow-card">
       <Table className="min-w-[560px]">
         <TableHeader>
           <TableRow className="bg-muted/60 hover:bg-muted/60">
@@ -57,7 +57,7 @@ export function DataTable<T>({
               <TableHead
                 key={col.key}
                 className={cn(
-                  "text-xs font-bold uppercase tracking-wider text-muted-foreground",
+                  "text-xs font-bold text-muted-foreground",
                   col.headerClassName
                 )}
               >

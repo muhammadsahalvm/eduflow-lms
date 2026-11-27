@@ -204,7 +204,7 @@ function AnnouncementFormDialog({
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Publish announcement"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Publish announcement"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -283,7 +283,7 @@ export function AdminAnnouncementsPage() {
       cell: (a) => {
         if (a.scheduledAt && !a.publishedAt) {
           return (
-            <Badge variant="outline" className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <Badge variant="outline" className="border-caution bg-caution-soft text-caution dark:text-caution">
               <Clock /> Scheduled
             </Badge>
           )
@@ -292,7 +292,7 @@ export function AdminAnnouncementsPage() {
         return (
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+            className="border-positive bg-positive-soft text-positive dark:text-positive"
           >
             Published
           </Badge>
@@ -304,7 +304,7 @@ export function AdminAnnouncementsPage() {
       header: "Published",
       cell: (a) => (
         <span className="text-sm">
-          {a.publishedAt ? formatDateTime(a.publishedAt) : "—"}
+          {a.publishedAt ? formatDateTime(a.publishedAt) : "Not set"}
         </span>
       ),
     },

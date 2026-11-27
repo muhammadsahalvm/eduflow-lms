@@ -77,13 +77,13 @@ export function MentorBatchesPage() {
       ) : (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {batches?.map((batch) => (
-            <Card key={batch.id} className="transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+            <Card key={batch.id} className="transition-colors  hover:border-primary/40 ">
               <CardContent className="space-y-4 p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div
-                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
-                      style={{ background: batch.course.color ?? "#6366f1" }}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-accent-foreground"
+                      style={{ background: batch.course.color ?? "var(--color-accent)" }}
                     >
                       {batch.code.slice(0, 3).toUpperCase()}
                     </div>
@@ -145,7 +145,7 @@ function BatchDetailDialog({ batchId, onClose }: { batchId: string | null; onClo
           <DialogTitle>{batch ? `${batch.name} · Students` : "Batch"}</DialogTitle>
         </DialogHeader>
         {loading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
         ) : batch ? (
           batch.students.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">

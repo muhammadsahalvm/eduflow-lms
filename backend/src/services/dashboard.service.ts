@@ -218,22 +218,24 @@ export const studentDashboard = async (studentId: string, userId: string) => {
       where: { studentId, date: { gte: todayStart, lte: todayEnd } },
     }),
     prisma.attendance.findMany({ where: { studentId } }),
-    prisma.assignment.findMany({
-      where: { batchId: student.batchId!, status: 'PUBLISHED', dueDate: { gte: new Date() } },
-      orderBy: { dueDate: 'asc' },
-      take: 5,
-      include: {
-        batch: { select: { name: true } },
-        submissions: { where: { studentId } },
-      },
-    }),
+    student.batchId
+      ? prisma.assignment.findMany({
+          where: { batchId: student.batchId, status: 'PUBLISHED', dueDate: { gte: new Date() } },
+          orderBy: { dueDate: 'asc' },
+          take: 5,
+          include: {
+            batch: { select: { name: true } },
+            submissions: { where: { studentId } },
+          },
+        })
+      : Promise.resolve([]),
     prisma.announcement.findMany({
       where: {
         isActive: true,
         publishedAt: { lte: new Date() },
         OR: [
           { target: 'ALL' },
-          { target: 'BATCH', batchId: student.batchId! },
+          ...(student.batchId ? [{ target: 'BATCH', batchId: student.batchId }] : []),
           { target: 'STUDENT', studentId: userId },
         ],
       },

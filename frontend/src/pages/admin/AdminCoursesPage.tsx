@@ -41,7 +41,7 @@ import type { Course, CourseDetail, CourseModule, Lesson } from "@/lib/types"
 
 const PAGE_SIZE = 10
 const COURSE_COLORS = [
-  "#6366f1",
+  "var(--color-accent)",
   "#0ea5e9",
   "#10b981",
   "#f59e0b",
@@ -151,7 +151,7 @@ function CourseFormDialog({ open, onOpenChange, course, onSaved }: CourseFormDia
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Create course"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Create course"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -233,7 +233,7 @@ function ModuleFormDialog({ open, onOpenChange, courseId, module, order, onSaved
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Add module"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Add module"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -337,7 +337,7 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Add lesson"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Add lesson"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -434,14 +434,14 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
     <Dialog open={Boolean(courseId)} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         {loading && !detail ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading course...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading course…</p>
         ) : detail ? (
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <span
                   className="inline-block size-3 rounded-full"
-                  style={{ background: detail.color ?? "#6366f1" }}
+                  style={{ background: detail.color ?? "var(--color-accent)" }}
                 />
                 {detail.title}{" "}
                 <span className="text-sm font-normal text-muted-foreground">({detail.code})</span>
@@ -639,7 +639,7 @@ export function AdminCoursesPage() {
         <div className="flex items-center gap-2">
           <span
             className="inline-block size-2.5 shrink-0 rounded-full"
-            style={{ background: c.color ?? "#6366f1" }}
+            style={{ background: c.color ?? "var(--color-accent)" }}
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{c.title}</p>
@@ -735,7 +735,7 @@ export function AdminCoursesPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Search title, code or description..."
+          placeholder="Search title, code or description…"
           className="w-full sm:w-72"
         />
       </div>

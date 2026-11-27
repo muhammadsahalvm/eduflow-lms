@@ -208,7 +208,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
                     onClick={() => toggleDay(day)}
                     aria-pressed={active}
                     aria-label={DAY_NAMES[day]}
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-full border text-sm font-medium transition-all active:scale-95 ${
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-full border text-sm font-medium transition-colors  ${
                       active
                         ? "border-primary bg-primary text-primary-foreground shadow-sm"
                         : "bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -288,7 +288,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Create batch"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Create batch"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -377,14 +377,14 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
     <Dialog open={Boolean(batchId)} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         {loading && !detail ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading batch...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Loading batch…</p>
         ) : detail ? (
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <span
                   className="inline-block size-3 rounded-full"
-                  style={{ background: detail.course.color ?? "#6366f1" }}
+                  style={{ background: detail.course.color ?? "var(--color-accent)" }}
                 />
                 {detail.name} <span className="text-sm font-normal text-muted-foreground">({detail.code})</span>
               </DialogTitle>
@@ -399,7 +399,7 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
                 <p className="text-sm font-medium">
                   {detail.mentor
                     ? fullName(detail.mentor.user.firstName, detail.mentor.user.lastName)
-                    : "—"}
+                    : "Not set"}
                 </p>
               </div>
               <div>
@@ -410,7 +410,7 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
                 <p className="text-xs text-muted-foreground">Schedule</p>
                 <p className="text-sm font-medium">
                   {formatClassSchedule(detail.classDays as number[] | undefined, detail.classTime) ||
-                    "—"}
+                    "Not set"}
                 </p>
               </div>
               <div>
@@ -517,7 +517,7 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
               Cancel
             </Button>
             <Button onClick={assignStudents} disabled={selected.length === 0 || busy}>
-              {busy ? "Assigning..." : `Assign (${selected.length})`}
+              {busy ? "Assigning…" : `Assign (${selected.length})`}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -578,7 +578,7 @@ export function AdminBatchesPage() {
         <div className="flex items-center gap-2">
           <span
             className="inline-block size-2.5 shrink-0 rounded-full"
-            style={{ background: b.course.color ?? "#6366f1" }}
+            style={{ background: b.course.color ?? "var(--color-accent)" }}
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{b.name}</p>
@@ -597,7 +597,7 @@ export function AdminBatchesPage() {
       header: "Mentor",
       cell: (b) => (
         <span className="text-sm">
-          {b.mentor ? fullName(b.mentor.user.firstName, b.mentor.user.lastName) : "—"}
+          {b.mentor ? fullName(b.mentor.user.firstName, b.mentor.user.lastName) : "Not set"}
         </span>
       ),
     },
@@ -617,7 +617,7 @@ export function AdminBatchesPage() {
         const schedule = formatClassSchedule(b.classDays as number[] | undefined, b.classTime)
         return (
           <div className="text-sm">
-            <p>{schedule || "—"}</p>
+            <p>{schedule || "Not set"}</p>
             <p className="text-xs text-muted-foreground">From {formatDate(b.startDate)}</p>
           </div>
         )
@@ -700,7 +700,7 @@ export function AdminBatchesPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Search name, code or description..."
+          placeholder="Search name, code or description…"
           className="w-full sm:w-72"
         />
         <Select value={status} onValueChange={(v) => { setStatus(v ?? ""); setPage(1) }}>

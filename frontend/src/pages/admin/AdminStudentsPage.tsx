@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { formatDate, fullName, getInitials } from "@/lib/format"
+import { attendanceProgress, nextAction } from "@/lib/student-record"
 import type { Batch, Student } from "@/lib/types"
 
 const PAGE_SIZE = 10
@@ -126,7 +127,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
       return
     }
     if (!isEdit && !form.password && !form.phone.trim()) {
-      toast.error("Phone number is required — it is used as the initial password.")
+      toast.error("Phone number is required when no password is set. It is used as the initial password.")
       return
     }
     setSubmitting(true)
@@ -214,7 +215,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
               />
               {!isEdit ? (
                 <p className="text-xs text-muted-foreground">
-                  Used to log in — the phone number is set as the initial password.
+                  Used to log in. If the password field is blank, this phone number is the credential.
                 </p>
               ) : null}
             </div>
@@ -317,7 +318,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : isEdit ? "Save changes" : "Create student"}
+            {submitting ? "Saving…" : isEdit ? "Save changes" : "Create student"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -378,7 +379,7 @@ function AssignBatchDialog({ open, onOpenChange, student, batches, onSaved }: As
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!batchId || submitting}>
-            {submitting ? "Assigning..." : "Assign"}
+            {submitting ? "Assigning…" : "Assign"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -435,7 +436,7 @@ function ResetPasswordDialog({ open, onOpenChange, student, onSaved }: ResetPass
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={password.length < 8 || submitting}>
-            {submitting ? "Resetting..." : "Reset password"}
+            {submitting ? "Resetting…" : "Reset password"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -538,7 +539,7 @@ export function AdminStudentsPage() {
         s.batch ? (
           <Badge variant="outline">{s.batch.name}</Badge>
         ) : (
-          <span className="text-sm text-muted-foreground">—</span>
+          <span className="text-sm text-muted-foreground">Not set</span>
         ),
     },
     {
@@ -555,6 +556,26 @@ export function AdminStudentsPage() {
           </span>
         )
       },
+    },
+    {
+      key: "progress",
+      header: "Progress",
+      cell: (s) => {
+        const percent = attendanceProgress(s)
+        return (
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-info" style={{ width: `${percent}%` }} />
+            </div>
+            <span className="stat-value text-xs">{percent}%</span>
+          </div>
+        )
+      },
+    },
+    {
+      key: "nextAction",
+      header: "Next action",
+      cell: (s) => <span className="text-sm text-muted-foreground">{nextAction(s)}</span>,
     },
     {
       key: "status",
@@ -643,7 +664,7 @@ export function AdminStudentsPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Search by name or email..."
+          placeholder="Search by name or email…"
           className="w-full sm:w-72"
         />
         <Select value={status} onValueChange={(v) => { setStatus(v ?? ""); setPage(1) }}>
@@ -752,7 +773,7 @@ export function AdminStudentsPage() {
         onConfirm={deleteStudent}
       />
 
-      {mutating ? <span className="sr-only">Working...</span> : null}
+      {mutating ? <span className="sr-only">Working…</span> : null}
     </div>
   )
 }

@@ -155,7 +155,7 @@ export function StudentMessagesPage() {
       <div className="mt-3 flex gap-2">
         <Textarea
           rows={1}
-          placeholder="Type a message..."
+          placeholder="Type a message…"
           value={content}
           onChange={(e) => setContent(e.target.value)}
           onKeyDown={handleKeyDown}

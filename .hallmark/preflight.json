@@ -1,0 +1,15 @@
+{
+  "scanned": "2026-11-27",
+  "findings": {
+    "fonts": "Roboto in frontend/src/index.css:16 and frontend/index.html:16; Plus Jakarta Sans in design/kinetic_learning_architecture/DESIGN.md:51",
+    "palette": "Berry blue/purple tokens in frontend/src/index.css:12-75; Flutter mirrors them in mobile/lib/core/theme.dart:4-21; supplied logo reads near-black #000000 and magenta ≈ #EF1566",
+    "motion": "CSS keyframes in frontend/src/index.css:203-248; no JS motion library",
+    "spacing": "Tailwind CSS v4 with 4pt scale via @theme inline in frontend/src/index.css:125-173",
+    "framework": "Vite + React 19 + Tailwind 4 (frontend/package.json:12-40); Flutter Material 3 app (mobile/lib/core/theme.dart:23-125)",
+    "product": "Running at http://localhost:5173 (React) and http://localhost:19010 (Flutter web); API http://localhost:5000/api",
+    "branding": "Existing inline SVG cap mark in frontend/src/components/layout/BrandLogo.tsx:8-35 conflicts with user-supplied logo C:\\Users\\raina\\Downloads\\asquare_logo.png",
+    "designDoc": "design/kinetic_learning_architecture/DESIGN.md found outside root; treated as reference, not locked system"
+  },
+  "preserve": ["routes and role wiring", "Flutter/React component structure", "existing data and API contracts"],
+  "introduce": ["logo-derived theme tokens", "user logo in both clients", "app-scope Hallmark gates", "shared light/dark theme direction"]
+}

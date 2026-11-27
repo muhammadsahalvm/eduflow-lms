@@ -88,7 +88,7 @@ export function ForgotPasswordPage() {
               </div>
               <Button type="submit" disabled={submitting} className="w-full">
                 {submitting ? <Loader2 className="animate-spin" /> : null}
-                {submitting ? "Sending..." : "Send reset link"}
+                {submitting ? "Sending…" : "Send reset link"}
               </Button>
               <Button variant="ghost" className="w-full" render={<Link to="/login" />}>
                 Back to sign in

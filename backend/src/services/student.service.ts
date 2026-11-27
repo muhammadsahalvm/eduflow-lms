@@ -36,20 +36,21 @@ export const studentList = async (query: Record<string, unknown>) => {
   const status = (query.status as string) ?? undefined;
   const gender = (query.gender as string) ?? undefined;
 
-  const orFilter = buildSearchFilter(search, [
-    'user.firstName',
-    'user.lastName',
-    'user.email',
-    'admissionNumber',
-  ]);
+  // Prisma relation filters cannot use dotted field names: the user fields
+  // have to be wrapped in a `user` object, while student fields stay at the
+  // top level. Combine both sets in a single OR so search works either way.
+  const userSearch = buildSearchFilter(search, ['firstName', 'lastName', 'email']) ?? [];
+  const studentSearch = buildSearchFilter(search, ['admissionNumber']) ?? [];
 
   const where: Prisma.StudentWhereInput = {
     batchId: batchId ?? undefined,
     gender: gender ?? undefined,
-    user: {
-      status: status ?? undefined,
-      ...(orFilter ? { OR: orFilter } : {}),
-    },
+    user: { status: status ?? undefined },
+    ...(search?.trim()
+      ? {
+          OR: [...userSearch.map((condition) => ({ user: condition })), ...studentSearch],
+        }
+      : {}),
   };
 
   const [total, students] = await Promise.all([

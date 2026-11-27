@@ -51,7 +51,7 @@ const todayLabel = (status: string | null) => {
     case "LEAVE":
       return "On leave"
     default:
-      return "—"
+      return "Not set"
   }
 }
 
@@ -69,6 +69,9 @@ export function StudentDashboardPage() {
   }
 
   const { batch, stats, upcomingAssignments, recentNotices, latestMarks, courseProgress } = data
+  const leadCourse = courseProgress[0]
+  const leadAssignment = upcomingAssignments[0]
+  const noActivity = recentNotices.length === 0 && latestMarks.length === 0
 
   return (
     <div className="space-y-6">
@@ -78,7 +81,7 @@ export function StudentDashboardPage() {
       />
 
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Attendance" value={`${stats.attendancePercent}%`} icon={CalendarCheck} tone="success" hint="Overall rate" to="/student/attendance" />
+        <StatCard title="Attendance" value={`${stats.attendancePercent}%`} icon={CalendarCheck} tone="info" hint="Overall rate" to="/student/attendance" />
         <StatCard
           title="Attendance Today"
           value={todayLabel(stats.attendanceToday)}
@@ -90,7 +93,7 @@ export function StudentDashboardPage() {
           title="Course Progress"
           value={`${stats.courseProgressPercent}%`}
           icon={GraduationCap}
-          tone="primary"
+          tone="info"
           hint="Across courses"
           to="/student/courses"
         />
@@ -98,124 +101,117 @@ export function StudentDashboardPage() {
           title="Average Marks"
           value={stats.averageMarks}
           icon={TrendingUp}
-          tone="warning"
+          tone="info"
           hint={`${stats.upcomingAssignments} upcoming assignment${stats.upcomingAssignments === 1 ? "" : "s"}`}
           to="/student/assignments"
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Course Progress</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {courseProgress.length === 0 ? (
-              <p className="text-sm text-muted-foreground">You are not enrolled in any courses yet.</p>
-            ) : (
-              <ul className="space-y-4">
-                {courseProgress.map((course) => (
-                  <li key={course.courseId} className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="truncate text-sm font-medium">
-                        <span
-                          className="mr-2 inline-block size-2.5 rounded-full"
-                          style={{ background: course.color ?? "#6366f1" }}
-                        />
-                        {course.title}
-                      </p>
-                      <span className="text-xs text-muted-foreground">{course.progressPercent}%</span>
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-4">
+          <CardTitle>Current record</CardTitle>
+          {leadAssignment ? (
+            <span className="text-xs text-muted-foreground">
+              Due {formatDate(leadAssignment.dueDate)}
+            </span>
+          ) : null}
+        </CardHeader>
+        <CardContent>
+          {!leadCourse && !leadAssignment ? (
+            <p className="text-sm text-muted-foreground">
+              Your course and assignment records will appear here once your batch is enrolled.
+            </p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3">
+                <p className="label-micro text-muted-foreground">Course</p>
+                {leadCourse ? (
+                  <>
+                    <p className="text-lg font-medium">{leadCourse.title}</p>
+                    <div className="flex items-baseline gap-2">
+                      <span className="stat-value text-info">{leadCourse.progressPercent}%</span>
+                      <span className="text-sm text-muted-foreground">completed</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-primary to-sky-400"
-                        style={{ width: `${course.progressPercent}%` }}
+                        className="h-full rounded-full bg-info"
+                        style={{ width: `${leadCourse.progressPercent}%` }}
                       />
                     </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Upcoming Assignments</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {upcomingAssignments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No upcoming assignments.</p>
-            ) : (
-              <ul className="space-y-3">
-                {upcomingAssignments.map((assignment) => (
-                  <li key={assignment.id} className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{assignment.title}</p>
-                      <p className="text-xs text-muted-foreground">{assignment.batch.name}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {assignment.mySubmission ? (
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No enrolled course yet.</p>
+                )}
+              </div>
+              <div className="space-y-3">
+                <p className="label-micro text-muted-foreground">Next assignment</p>
+                {leadAssignment ? (
+                  <>
+                    <p className="text-lg font-medium">{leadAssignment.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {leadAssignment.mySubmission ? (
                         <StatusBadge status="SUBMITTED" />
                       ) : (
                         <StatusBadge status="PENDING" />
                       )}
-                      <Badge variant="outline" className="rounded-full">
-                        {formatDate(assignment.dueDate)}
-                      </Badge>
+                      <Badge variant="outline">{formatDate(leadAssignment.dueDate)}</Badge>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No assignment due in your batch.</p>
+                )}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Notices</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recentNotices.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No notices yet.</p>
-            ) : (
-              <ul className="space-y-3">
-                {recentNotices.map((notice) => (
-                  <li key={notice.id} className="space-y-1">
-                    <p className="truncate text-sm font-medium">{notice.title}</p>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">{notice.content}</p>
-                    <p className="text-xs text-muted-foreground">{timeAgo(notice.publishedAt)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Latest Marks</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {latestMarks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No graded submissions yet.</p>
-            ) : (
-              <ul className="space-y-3">
-                {latestMarks.map((submission) => (
-                  <li key={submission.id} className="flex items-center justify-between gap-3">
-                    <p className="truncate text-sm font-medium">{submission.assignment.title}</p>
-                    <Badge variant="outline">
-                      {submission.marks}/{submission.assignment.maxMarks}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Activity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {noActivity ? (
+            <p className="text-sm text-muted-foreground">No marks or notices yet.</p>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section className="space-y-3">
+                <p className="label-micro text-muted-foreground">Latest marks</p>
+                {latestMarks.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No graded work yet.</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {latestMarks.map((submission) => (
+                      <li key={submission.id} className="flex items-center justify-between gap-3">
+                        <p className="truncate text-sm font-medium">{submission.assignment.title}</p>
+                        <Badge variant="outline">
+                          {submission.marks}/{submission.assignment.maxMarks}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section className="space-y-3">
+                <p className="label-micro text-muted-foreground">Notices</p>
+                {recentNotices.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No notices yet.</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {recentNotices.map((notice) => (
+                      <li key={notice.id} className="space-y-1">
+                        <p className="truncate text-sm font-medium">{notice.title}</p>
+                        <p className="line-clamp-2 text-xs text-muted-foreground">{notice.content}</p>
+                        <p className="text-xs text-muted-foreground">{timeAgo(notice.publishedAt)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

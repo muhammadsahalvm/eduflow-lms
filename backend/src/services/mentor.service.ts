@@ -30,19 +30,17 @@ export const mentorList = async (query: Record<string, unknown>) => {
   const department = (query.department as string) ?? undefined;
   const status = (query.status as string) ?? undefined;
 
-  const orFilter = buildSearchFilter(search, [
-    'user.firstName',
-    'user.lastName',
-    'user.email',
-    'department',
-  ]);
+  const userSearch = buildSearchFilter(search, ['firstName', 'lastName', 'email']) ?? [];
+  const mentorSearch = buildSearchFilter(search, ['department']) ?? [];
 
   const where: Prisma.MentorWhereInput = {
     department: department ?? undefined,
-    user: {
-      status: status ?? undefined,
-      ...(orFilter ? { OR: orFilter } : {}),
-    },
+    user: { status: status ?? undefined },
+    ...(search?.trim()
+      ? {
+          OR: [...userSearch.map((condition) => ({ user: condition })), ...mentorSearch],
+        }
+      : {}),
   };
 
   const [total, mentors] = await Promise.all([
