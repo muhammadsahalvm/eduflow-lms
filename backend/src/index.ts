@@ -53,6 +53,10 @@ const shutdown = (signal: string, exitCode = 0): void => {
   }, env.shutdownTimeoutMs);
   forceExit.unref();
 
+  // Stop accepting new connections and release idle keep-alive sockets so a
+  // rolling deploy does not wait for browsers to close their pooled connections.
+  server.closeIdleConnections?.();
+
   server.close(async (error) => {
     if (error) {
       logger.error({ err: error }, 'Error while closing the HTTP server.');
