@@ -157,6 +157,12 @@ async function main() {
     }
   }
 
+  const demoStart = new Date();
+  const classDays = [demoStart.getDay(), (demoStart.getDay() + 2) % 7].sort(
+    (a, b) => a - b
+  );
+  const endDate = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000);
+
   const batch = await prisma.batch.upsert({
     where: { code: 'EDF-DEMO-A' },
     update: {
@@ -164,6 +170,11 @@ async function main() {
       courseId: course.id,
       mentorId: mentorProfile.id,
       status: 'ACTIVE',
+      startDate: demoStart,
+      endDate,
+      classDays,
+      classTime: '10:00',
+      capacity: 30,
     },
     create: {
       name: 'Demo Morning Cohort',
@@ -171,7 +182,11 @@ async function main() {
       courseId: course.id,
       mentorId: mentorProfile.id,
       status: 'ACTIVE',
-      startDate: new Date(),
+      startDate: demoStart,
+      endDate,
+      classDays,
+      classTime: '10:00',
+      capacity: 30,
       description: 'A live cohort shared by the demo mentor and student.',
     },
   });

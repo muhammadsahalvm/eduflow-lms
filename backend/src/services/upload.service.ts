@@ -3,9 +3,18 @@ import path from 'path';
 import crypto from 'crypto';
 import { uploadFile } from './cloudinary.service';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+// Vercel's task directory is read-only. Local uploads are non-persistent there,
+// so use /tmp when running as a serverless function. Production uploads should
+// use Cloudinary when configured.
+export const UPLOAD_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.join(process.cwd(), 'uploads');
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+try {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+} catch (error) {
+  console.warn(`Unable to create upload directory at ${UPLOAD_DIR}:`, error);
+}
 
 const getExtension = (mimetype: string): string => {
   const map: Record<string, string> = {

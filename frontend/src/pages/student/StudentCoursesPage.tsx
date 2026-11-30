@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import { BookOpen, CheckCircle2, Circle } from "lucide-react"
-import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { PageLoader } from "@/components/shared/PageLoader"
@@ -137,52 +136,25 @@ export function StudentCoursesPage() {
 }
 
 function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null; onClose: () => void }) {
-  const [savingId, setSavingId] = useState<string | null>(null)
-  const [current, setCurrent] = useState<StudentCourse | null>(course)
-
-  useEffect(() => {
-    setCurrent(course)
-  }, [course])
-
-  const toggle = async (lesson: StudentLesson) => {
-    if (!current) return
-    setSavingId(lesson.id)
-    try {
-      await api.post(`/student/lessons/${lesson.id}/progress`, { completed: !lesson.completed })
-      setCurrent({
-        ...current,
-        modules: current.modules.map((m) => ({
-          ...m,
-          lessons: m.lessons.map((l) =>
-            l.id === lesson.id ? { ...l, completed: !l.completed, progressPercent: !l.completed ? 100 : 0 } : l
-          ),
-        })),
-        completedLessons: current.completedLessons + (!lesson.completed ? 1 : -1),
-      })
-      toast.success(!lesson.completed ? "Lesson marked complete" : "Lesson reopened")
-    } catch (err) {
-      toast.error(getErrorMessage(err))
-    } finally {
-      setSavingId(null)
-    }
-  }
-
-  const allLessons = current?.modules.flatMap((m) => m.lessons) ?? []
+  const allLessons = course?.modules.flatMap((m) => m.lessons) ?? []
 
   return (
     <Dialog open={Boolean(course)} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{current ? `${current.title} · ${current.code}` : "Course"}</DialogTitle>
+          <DialogTitle>{course ? `${course.title} · ${course.code}` : "Course"}</DialogTitle>
         </DialogHeader>
-        {current ? (
+        {course ? (
           <div className="space-y-6">
             <div>
-              <p className="text-sm text-muted-foreground">{current.description ?? "No description."}</p>
-              <div className="mt-3 flex items-center gap-3 text-sm">
+              <p className="text-sm text-muted-foreground">{course.description ?? "No description."}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge variant="outline">
-                  {current.completedLessons}/{current.totalLessons} lessons completed
+                  {course.completedLessons}/{course.totalLessons} lessons completed
                 </Badge>
+                <span className="text-xs text-muted-foreground">
+                  Completion is recorded by your mentor.
+                </span>
               </div>
             </div>
             {allLessons.length === 0 ? (
@@ -191,7 +163,7 @@ function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null;
               </p>
             ) : (
               <div className="space-y-4">
-                {current.modules.map((module) => (
+                {course.modules.map((module) => (
                   <div key={module.id}>
                     <p className="mb-2 text-sm font-semibold">{module.title}</p>
                     <ul className="space-y-2">
@@ -199,7 +171,7 @@ function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null;
                         <li
                           key={lesson.id}
                           className={cn(
-                            "flex items-center justify-between gap-3 rounded-lg border p-3",
+                            "flex items-start justify-between gap-3 rounded-lg border p-3",
                             lesson.completed && "border-positive bg-positive-soft"
                           )}
                         >
@@ -214,16 +186,16 @@ function CourseDetailDialog({ course, onClose }: { course: StudentCourse | null;
                               {lesson.description ? (
                                 <p className="line-clamp-2 text-xs text-muted-foreground">{lesson.description}</p>
                               ) : null}
+                              <p className="text-xs text-muted-foreground">
+                                {lesson.completed
+                                  ? "Marked complete by your mentor"
+                                  : "Not completed yet"}
+                              </p>
                             </div>
                           </div>
-                          <Button
-                            variant={lesson.completed ? "ghost" : "outline"}
-                            size="sm"
-                            disabled={savingId === lesson.id}
-                            onClick={() => toggle(lesson)}
-                          >
-                            {savingId === lesson.id ? "Saving…" : lesson.completed ? "Reopen" : "Complete"}
-                          </Button>
+                          <Badge variant="outline" className="shrink-0">
+                            {lesson.progressPercent}%
+                          </Badge>
                         </li>
                       ))}
                     </ul>

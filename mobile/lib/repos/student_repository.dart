@@ -21,14 +21,11 @@ class StudentRepository {
     return Course.fromJson(asMap(result.data));
   }
 
-  Future<void> markLesson(String lessonId, {required bool completed}) =>
-      _api.post('/student/lessons/$lessonId/progress', {
-        'completed': completed,
-        'progressPercent': completed ? 100 : 0,
-      });
-
-  Future<List<Assignment>> assignments() async {
-    final result = await _api.get('/student/assignments');
+  Future<List<Assignment>> assignments({int page = 1, int limit = 20}) async {
+    final result = await _api.get('/student/assignments', {
+      'page': page,
+      'limit': limit,
+    });
     return asMaps(result.data).map(Assignment.fromJson).toList();
   }
 

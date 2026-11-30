@@ -49,6 +49,7 @@ interface BatchFormState {
   courseId: string
   mentorId: string
   startDate: string
+  endDate: string
   capacity: string
   status: string
   description: string
@@ -61,6 +62,7 @@ const emptyForm: BatchFormState = {
   courseId: "",
   mentorId: "",
   startDate: "",
+  endDate: "",
   capacity: "30",
   status: "ACTIVE",
   description: "",
@@ -100,6 +102,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
             courseId: batch.courseId,
             mentorId: batch.mentorId ?? "",
             startDate: batch.startDate ? batch.startDate.slice(0, 10) : "",
+            endDate: batch.endDate ? batch.endDate.slice(0, 10) : "",
             capacity: String(batch.capacity),
             status: batch.status,
             description: batch.description ?? "",
@@ -123,6 +126,10 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
       toast.error("Name and course are required.")
       return
     }
+    if (form.startDate && form.endDate && form.startDate > form.endDate) {
+      toast.error("End date must be after the start date.")
+      return
+    }
     setSubmitting(true)
     try {
       const payload = {
@@ -130,11 +137,12 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
         courseId: form.courseId,
         capacity: Number(form.capacity) || 30,
         status: form.status,
-        ...(form.mentorId ? { mentorId: form.mentorId } : {}),
-        ...(form.startDate ? { startDate: form.startDate } : {}),
-        ...(form.description.trim() ? { description: form.description } : {}),
+        mentorId: form.mentorId || null,
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
+        description: form.description.trim(),
         classDays: form.classDays,
-        ...(form.classTime ? { classTime: form.classTime } : {}),
+        classTime: form.classTime || null,
       }
       if (isEdit) {
         await api.patch(`/admin/batches/${batch!.id}`, payload)
@@ -247,7 +255,17 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="end">End date</Label>
+              <Input
+                id="end"
+                type="date"
+                min={form.startDate || undefined}
+                value={form.endDate}
+                onChange={(e) => set("endDate", e.target.value)}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="capacity">Capacity</Label>
               <Input
@@ -414,8 +432,10 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Started</p>
-                <p className="text-sm font-medium">{formatDate(detail.startDate)}</p>
+                <p className="text-xs text-muted-foreground">Dates</p>
+                <p className="text-sm font-medium">
+                  {formatDate(detail.startDate)} – {formatDate(detail.endDate)}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Capacity</p>
@@ -618,7 +638,9 @@ export function AdminBatchesPage() {
         return (
           <div className="text-sm">
             <p>{schedule || "Not set"}</p>
-            <p className="text-xs text-muted-foreground">From {formatDate(b.startDate)}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatDate(b.startDate)} – {formatDate(b.endDate)}
+            </p>
           </div>
         )
       },

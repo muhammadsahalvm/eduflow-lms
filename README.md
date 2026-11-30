@@ -1,7 +1,11 @@
 # EduFlow LMS
 
-A modern Learning Management System with role-based dashboards for **Admin**,
-**Mentor**, and **Student**.
+A modern Learning Management System with role-based dashboards for **Admin**,
+**Mentor**, and **Student**.
+
+> **New machine or new OpenCode session?** Start with
+> [`HANDOFF.md`](HANDOFF.md). It contains the live URLs, demo logins, deploy
+> commands, verified role flows, and all non-secret operational details.
 
 - **Backend**: Node.js, Express 4, TypeScript, Prisma ORM + MongoDB, JWT auth
 - **Frontend**: React 19, Vite, TypeScript, Tailwind CSS 4, Base UI
@@ -27,7 +31,10 @@ live in the same folders (`*_mobile`).
 backend/   Express API (src), Prisma schema + seed
 frontend/  React SPA (src)
 mobile/    Flutter app for Android, iOS and web (one codebase, all 3 roles)
-render.yaml  Render blueprint (production deploy)
+src/       Vercel Express entrypoint
+scripts/   Vercel static-asset preparation
+vercel.json  Vercel config (React + Flutter web + API on one domain)
+render.yaml  Render blueprint (alternative production deploy)
 ```
 
 ## Local development
@@ -109,6 +116,8 @@ The API URL can also be changed at runtime from **Profile -> Server URL** on
 the device, which is handy when the backend is not on localhost. Defaults are
 `http://localhost:5000/api` on web and `http://10.0.2.2:5000/api` on mobile.
 
+For iOS TestFlight builds via Codemagic, see [`IOS_CODEMAGIC.md`](IOS_CODEMAGIC.md).
+
 ### End-to-end workflow
 
 1. **Admin** signs in, opens **Students**, taps **+ Add student**, fills in the
@@ -118,9 +127,10 @@ the device, which is handy when the backend is not on localhost. Defaults are
    password, and view attendance, assignments and marks.
 2. **Student** signs in with the credentials the admin provided (demo:
    `student.alice@eduflow.app` / `Student@123`). **Home** shows progress, marks,
-   attendance and upcoming work; **Courses** opens course lessons and lets the
-   student mark lessons complete; **Tasks** shows assignments and submissions;
-   **Attendance** shows the daily record. No second app is needed.
+   attendance, today's/next class and upcoming work; **Courses** opens course
+   lessons as read-only because completion is recorded by the mentor; **Tasks**
+   shows assignments and submissions; **Attendance** shows the daily record.
+   No second app is needed.
 3. **Mentor** signs in and sees **Students** (all assigned students with
    attendance %, marks and progress, plus a detail view with per-student
    history), **Attendance** (batch/date sheet that can be saved), and **Tasks**
@@ -131,7 +141,15 @@ Tokens are persisted with `shared_preferences` so a reload keeps the user
 signed in; a 401 triggers a refresh-token retry, then sign-out. For production
 use `flutter_secure_storage` (or platform keychain/keystore) instead.
 
-## Production deployment (Render + MongoDB Atlas)
+## Production deployment (Vercel + MongoDB Atlas)
+
+See [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) for the full guide. In short,
+`vercel.json` deploys the Express API at `/api`, the React dashboard at `/`, and
+the prebuilt Flutter web app at `/mobile/` on one Vercel domain. Add your Atlas
+`DATABASE_URL` and JWT secrets in Vercel, run `npm run db:push` and
+`npm run db:seed` once against Atlas, then deploy from the repo root.
+
+## Production deployment (Render + MongoDB Atlas, alternative)
 
 ### 1. Create the Atlas cluster
 

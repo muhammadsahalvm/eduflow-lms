@@ -48,7 +48,7 @@ class AdminRepository {
   Future<void> setStatus(String id, String status) =>
       _api.patch('/admin/students/$id/status', {'status': status});
 
-  Future<void> assignBatch(String id, String batchId) =>
+  Future<void> assignBatch(String id, String? batchId) =>
       _api.patch('/admin/students/$id/batch', {'batchId': batchId});
 
   Future<void> resetPassword(String id, String password) =>
@@ -59,10 +59,51 @@ class AdminRepository {
     return asMaps(result.data).map(MentorRow.fromJson).toList();
   }
 
+  Future<void> createMentor(Map<String, dynamic> payload) =>
+      _api.post('/admin/mentors', payload);
+
+  Future<void> updateMentor(String id, Map<String, dynamic> payload) =>
+      _api.patch('/admin/mentors/$id', payload);
+
+  Future<void> resetMentorPassword(String id, String password) =>
+      _api.post('/admin/mentors/$id/reset-password', {'password': password});
+
+  Future<void> deleteMentor(String id) => _api.delete('/admin/mentors/$id');
+
+  Future<Paged<StudentRow>> allStudents({String search = ''}) async {
+    final result = await _api.get('/admin/students', {
+      'search': search,
+      'limit': 100,
+    });
+    return Paged(
+      asMaps(result.data).map(StudentRow.fromJson).toList(),
+      total: asInt(result.meta?['total']),
+    );
+  }
+
   Future<List<BatchRow>> batches() async {
     final result = await _api.get('/admin/batches', {'limit': 100});
     return asMaps(result.data).map(BatchRow.fromJson).toList();
   }
+
+  Future<BatchDetail> batchDetail(String id) async {
+    final result = await _api.get('/admin/batches/$id');
+    return BatchDetail.fromJson(asMap(result.data));
+  }
+
+  Future<void> createBatch(Map<String, dynamic> payload) =>
+      _api.post('/admin/batches', payload);
+
+  Future<void> updateBatch(String id, Map<String, dynamic> payload) =>
+      _api.patch('/admin/batches/$id', payload);
+
+  Future<void> deleteBatch(String id) => _api.delete('/admin/batches/$id');
+
+  Future<void> assignStudents(String batchId, List<String> studentIds) =>
+      _api.post('/admin/batches/$batchId/students', {'studentIds': studentIds});
+
+  Future<void> removeStudentFromBatch(String batchId, String studentId) =>
+      _api.delete('/admin/batches/$batchId/students/$studentId');
 
   Future<List<CourseProgress>> courses() async {
     final result = await _api.get('/admin/courses', {'limit': 100});

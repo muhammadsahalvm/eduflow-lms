@@ -10,6 +10,7 @@ import {
   createAnnouncementSchema,
   updateAnnouncementSchema,
   gradeSubmissionSchema,
+  lessonProgressSchema,
 } from '../validators/index.schema';
 
 const router = Router();
@@ -22,6 +23,15 @@ router.get('/dashboard', mentor.getDashboard);
 // ---------------- Batches ----------------
 router.get('/batches', mentor.listBatches);
 router.get('/batches/:id', mentor.getBatch);
+router.get(
+  '/batches/:batchId/students/:studentId/lessons',
+  mentor.listStudentLessons
+);
+router.post(
+  '/batches/:batchId/students/:studentId/lessons/:lessonId/progress',
+  validate(lessonProgressSchema),
+  mentor.updateStudentLessonProgress
+);
 
 // ---------------- Reports ----------------
 router.get('/reports', mentor.getReports);

@@ -31,6 +31,33 @@ class MentorRepository {
     return asMaps(result.data).map(BatchRow.fromJson).toList();
   }
 
+  Future<BatchDetail> batchDetail(String id) async {
+    final result = await _api.get('/mentor/batches/$id');
+    return BatchDetail.fromJson(asMap(result.data));
+  }
+
+  Future<MentorStudentLessons> studentLessons(
+    String batchId,
+    String studentId,
+  ) async {
+    final result = await _api.get(
+      '/mentor/batches/$batchId/students/$studentId/lessons',
+    );
+    return MentorStudentLessons.fromJson(asMap(result.data));
+  }
+
+  Future<void> setStudentLesson(
+    String batchId,
+    String studentId,
+    String lessonId, {
+    required bool completed,
+  }) async {
+    await _api.post(
+      '/mentor/batches/$batchId/students/$studentId/lessons/$lessonId/progress',
+      {'completed': completed, 'progressPercent': completed ? 100 : 0},
+    );
+  }
+
   Future<AttendanceSheet> attendanceSheet(String batchId, String date) async {
     final result = await _api.get('/mentor/batches/$batchId/attendance', {
       'date': date,
@@ -61,6 +88,22 @@ class MentorRepository {
     final result = await _api.get('/mentor/assignments/$id');
     return Assignment.fromJson(asMap(result.data));
   }
+
+  Future<Assignment> createAssignment(Map<String, dynamic> payload) async {
+    final result = await _api.post('/mentor/assignments', payload);
+    return Assignment.fromJson(asMap(result.data));
+  }
+
+  Future<Assignment> updateAssignment(
+    String id,
+    Map<String, dynamic> payload,
+  ) async {
+    final result = await _api.patch('/mentor/assignments/$id', payload);
+    return Assignment.fromJson(asMap(result.data));
+  }
+
+  Future<void> deleteAssignment(String id) =>
+      _api.delete('/mentor/assignments/$id');
 
   Future<void> grade(
     String assignmentId,

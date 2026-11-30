@@ -23,9 +23,16 @@ class ApiResult<T> {
   final String? message;
 }
 
+/// Compile-time API URL. Production builds set this with --dart-define.
+const configuredApiUrl = String.fromEnvironment('EDUFLOW_API_URL');
+
+/// A leading slash is relative to the document, which would resolve against
+/// Flutter's `/mobile/` base href. Always turn it into an absolute URL.
+String absoluteApiUrl(String url) =>
+    url.startsWith('/') ? Uri.base.resolve(url).toString() : url;
+
 String defaultApiUrl() {
-  const overridden = String.fromEnvironment('EDUFLOW_API_URL');
-  if (overridden.isNotEmpty) return overridden;
+  if (configuredApiUrl.isNotEmpty) return configuredApiUrl;
   if (kIsWeb) return 'http://localhost:5000/api';
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
@@ -61,18 +68,33 @@ class ApiClient {
   static const _accessKey = 'eduflow.accessToken';
   static const _refreshKey = 'eduflow.refreshToken';
 
-  String baseUrl = defaultApiUrl();
+  String baseUrl = absoluteApiUrl(defaultApiUrl());
   String? accessToken;
   String? refreshToken;
 
+  /// Set by Session so an expired refresh ends the session everywhere instead
+  /// of leaving the user on screens that keep failing silently.
+  void Function()? onAuthLost;
+
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    baseUrl = _prefs.getString(_baseKey) ?? baseUrl;
+    if (configuredApiUrl.isNotEmpty) {
+      // A deployed build always talks to its compiled API. Ignore any URL a
+      // previous debug build or manual test saved on this device.
+      baseUrl = absoluteApiUrl(configuredApiUrl);
+      await _prefs.remove(_baseKey);
+    } else {
+      baseUrl = _prefs.getString(_baseKey) ?? baseUrl;
+    }
     accessToken = _prefs.getString(_accessKey);
     refreshToken = _prefs.getString(_refreshKey);
   }
 
   Future<void> setBaseUrl(String url) async {
+    if (configuredApiUrl.isNotEmpty) {
+      baseUrl = absoluteApiUrl(configuredApiUrl);
+      return;
+    }
     var normalized = url.trim();
     while (normalized.endsWith('/')) {
       normalized = normalized.substring(0, normalized.length - 1);
@@ -94,6 +116,42 @@ class ApiClient {
     refreshToken = null;
     await _prefs.remove(_accessKey);
     await _prefs.remove(_refreshKey);
+  }
+
+  /// Refreshes a token that is already expired before the first request, so a
+  /// restored session does not make a visible 401 call on every cold start.
+  Future<void> ensureFreshAccessToken() async {
+    if (accessToken == null || refreshToken == null) return;
+    final expiresAt = _tokenExpiry(accessToken);
+    if (expiresAt == null) return;
+    if (DateTime.now()
+        .toUtc()
+        .add(const Duration(seconds: 30))
+        .isBefore(expiresAt)) {
+      return;
+    }
+    await _refresh();
+  }
+
+  DateTime? _tokenExpiry(String? token) {
+    if (token == null) return null;
+    final parts = token.split('.');
+    if (parts.length < 2) return null;
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      ) as Map<String, dynamic>;
+      final exp = payload['exp'];
+      final seconds = exp is num
+          ? exp.toInt()
+          : exp is String
+          ? int.tryParse(exp)
+          : null;
+      if (seconds == null) return null;
+      return DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+    } on Object {
+      return null;
+    }
   }
 
   Map<String, String> get _headers => {
@@ -210,6 +268,7 @@ class ApiClient {
       );
       if (response.statusCode != 200) {
         await clearTokens();
+        onAuthLost?.call();
         return false;
       }
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -220,6 +279,7 @@ class ApiClient {
       return accessToken != null;
     } on Object {
       await clearTokens();
+      onAuthLost?.call();
       return false;
     }
   }

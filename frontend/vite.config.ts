@@ -36,7 +36,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,svg,png,woff2}"],
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+        // The Flutter web build lives at /mobile/ on the same origin. Without
+        // this denylist the React service worker serves the React shell there.
+        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/mobile\//],
         runtimeCaching: [
           {
             urlPattern: ({ url, request }) =>

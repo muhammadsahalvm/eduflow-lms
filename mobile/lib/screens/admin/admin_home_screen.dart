@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
 import '../../repos/admin_repository.dart';
 
 class AdminHomeScreen extends StatefulWidget {
-  const AdminHomeScreen({super.key, required this.user, required this.repo});
+  const AdminHomeScreen({
+    super.key,
+    required this.user,
+    required this.repo,
+    this.onNavigate,
+  });
 
   final AuthUser user;
   final AdminRepository repo;
+  final void Function(AppSection)? onNavigate;
 
   @override
   State<AdminHomeScreen> createState() => _AdminHomeScreenState();
@@ -26,6 +33,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   void _reload() => setState(() => _future = widget.repo.dashboard());
+
+  void _navigate(AppSection section) => widget.onNavigate?.call(section);
 
   Future<void> _refresh() async {
     final future = widget.repo.dashboard();
@@ -46,34 +55,24 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           return const LoadingView();
         }
         if (snapshot.hasError) {
-          return ErrorView('${snapshot.error}', onRetry: _reload);
+          return ErrorView(snapshot.error, onRetry: _reload);
         }
         final data = snapshot.data!;
         return RefreshIndicator(
           color: AppColors.accent,
-          backgroundColor: AppColors.paper2,
+          backgroundColor: AppColors.surface,
           onRefresh: _refresh,
           child: ScreenPadding(
             child: ListView(
               children: [
                 Entrance(
-                  child: Text(
-                    'Good day, ${widget.user.firstName}',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: PageHero(
+                    eyebrow: 'Admin workspace',
+                    title: 'Good day, ${widget.user.firstName}',
+                    subtitle:
+                        'Here is what is happening across your institute.',
                   ),
                 ),
-                const SizedBox(height: 4),
-                Entrance(
-                  delay: 60,
-                  child: const Text(
-                    'Here is what is happening across your institute.',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted),
-                  ),
-                ),
-                const SizedBox(height: 20),
                 Entrance(
                   delay: 120,
                   child: GridView.count(
@@ -88,6 +87,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         label: 'Active students',
                         value: '${data.totalStudents}',
                         icon: Icons.school_outlined,
+                        onTap: () => _navigate(AppSection.students),
                       ),
                       StatCard(
                         label: 'Mentors',
@@ -95,6 +95,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         icon: Icons.front_hand_outlined,
                         color: AppColors.secondary,
                         tint: AppColors.secondaryTint,
+                        onTap: () => _navigate(AppSection.mentors),
                       ),
                       StatCard(
                         label: 'Active batches',
@@ -102,6 +103,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         icon: Icons.groups_outlined,
                         color: AppColors.success,
                         tint: AppColors.successTint,
+                        onTap: () => _navigate(AppSection.batches),
                       ),
                       StatCard(
                         label: 'Courses',
@@ -109,6 +111,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         icon: Icons.menu_book_outlined,
                         color: AppColors.warning,
                         tint: AppColors.warningTint,
+                        onTap: () => _navigate(AppSection.courses),
                       ),
                     ],
                   ),
@@ -144,16 +147,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                SectionHeader(
-                  'Recent activity',
-                  action: TextButton(
-                    onPressed: _reload,
-                    child: const Text('Refresh'),
-                  ),
-                ),
+                SectionHeader('Recent activity', onTap: _reload),
                 Card(
                   child: _NoticeList(
-                    data.activities,
+                    data.activities.take(4).toList(),
                     empty: 'No activity yet.',
                   ),
                 ),
@@ -161,7 +158,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 const SectionHeader('Upcoming assignments'),
                 Card(
                   child: _NoticeList(
-                    data.assignments,
+                    data.assignments.take(3).toList(),
                     empty: 'Nothing due soon.',
                   ),
                 ),
@@ -169,7 +166,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 const SectionHeader('Announcements'),
                 Card(
                   child: _NoticeList(
-                    data.announcements,
+                    data.announcements.take(3).toList(),
                     empty: 'No announcements yet.',
                   ),
                 ),
@@ -201,7 +198,7 @@ class _MiniRow extends StatelessWidget {
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: AppColors.info,
+            color: AppColors.ink,
           ),
         ),
         const SizedBox(width: 16),
@@ -209,7 +206,7 @@ class _MiniRow extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: AppTextStyles.caption,
           ),
         ),
       ],
@@ -228,7 +225,7 @@ class _NoticeList extends StatelessWidget {
     if (items.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(20),
-        child: Text(empty, style: const TextStyle(color: AppColors.muted)),
+        child: Text(empty, style: AppTextStyles.caption),
       );
     }
     return Column(

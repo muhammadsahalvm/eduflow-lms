@@ -30,7 +30,9 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
+/build/*
+# Keep the prebuilt production web bundle used by the Vercel deployment.
+!/build/web-prod/
 /coverage/
 
 # Symbolication related

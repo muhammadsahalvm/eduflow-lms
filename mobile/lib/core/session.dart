@@ -4,7 +4,9 @@ import 'api_client.dart';
 import '../models/models.dart';
 
 class Session extends ChangeNotifier {
-  Session(this.api);
+  Session(this.api) {
+    api.onAuthLost = _handleAuthLost;
+  }
 
   final ApiClient api;
 
@@ -15,18 +17,29 @@ class Session extends ChangeNotifier {
 
   bool get isSignedIn => user != null;
 
-  Future<void> restore() async {
-    restoring = true;
+  void _handleAuthLost() {
+    user = null;
+    error = 'Your session expired. Please sign in again.';
     notifyListeners();
+  }
+
+  Future<void> restore() async {
+    // `restoring` is already true on first build, so no notification is needed
+    // here; notifying synchronously from AuthGate.initState throws in Flutter 3.
+    restoring = true;
     await api.init();
     if (api.accessToken != null) {
       try {
-        final result = await api.get('/auth/me');
-        user = AuthUser.fromMe(result.data as Map<String, dynamic>);
+        await api.ensureFreshAccessToken();
+        if (api.accessToken != null) {
+          final result = await api.get('/auth/me');
+          user = AuthUser.fromMe(result.data as Map<String, dynamic>);
+        }
       } on Object {
         await api.clearTokens();
       }
     }
+    error = null;
     restoring = false;
     notifyListeners();
   }
@@ -49,19 +62,26 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    await api.logout();
-    user = null;
-    error = null;
+    busy = true;
     notifyListeners();
+    try {
+      await api.logout();
+    } finally {
+      user = null;
+      error = null;
+      busy = false;
+      notifyListeners();
+    }
   }
 
   Future<void> reloadUser() async {
     try {
       final result = await api.get('/auth/me');
       user = AuthUser.fromMe(result.data as Map<String, dynamic>);
+      error = null;
       notifyListeners();
     } on Object {
-      // Keep the cached user if a refresh fails.
+      // The cached user is kept; screens show their own load errors.
     }
   }
 }

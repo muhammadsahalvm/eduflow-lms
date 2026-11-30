@@ -266,3 +266,47 @@ export interface AppSettings {
   semester: string
   holidays: string[]
 }
+
+// ---------------- Scheduling & lesson progress types ----------------
+
+export interface ClassSlot {
+  batchId: string
+  batchName: string
+  batchCode: string
+  courseTitle: string
+  courseCode: string | null
+  date: string
+  occursAt: string
+  day: string
+  time: string
+  timeLabel: string
+  studentCount: number
+  mentorName: string | null
+  status: string
+}
+
+export interface MentorStudentLesson {
+  id: string
+  title: string
+  moduleTitle: string
+  duration: number
+  completed: boolean
+  progressPercent: number
+  completedAt: string | null
+  markedByMentor: boolean
+}
+
+export interface MentorStudentLessons {
+  student: {
+    id: string
+    admissionNumber: string
+    name: string
+    email: string
+  }
+  batch: {
+    id: string
+    name: string
+    code: string
+  }
+  lessons: MentorStudentLesson[]
+}

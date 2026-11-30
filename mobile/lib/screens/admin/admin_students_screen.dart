@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/feedback.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -20,7 +21,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   final _search = TextEditingController();
   Future<Paged<StudentRow>>? _future;
   List<BatchRow> _batches = const [];
-  String? _error;
 
   @override
   void initState() {
@@ -28,14 +28,23 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _reload();
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<void> _reload({int page = 1}) async {
-    setState(() {
-      _error = null;
-      _future = widget.repo.students(search: _search.text.trim(), page: page);
-    });
+    setState(
+      () => _future = widget.repo.students(
+        search: _search.text.trim(),
+        page: page,
+      ),
+    );
     try {
       final batches = await widget.repo.batches();
-      if (mounted) setState(() => _batches = batches);
+      if (!mounted) return;
+      setState(() => _batches = batches);
     } on Object {
       // Batches are optional for the add form.
     }
@@ -151,8 +160,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
               },
             ),
           ),
-          if (_error != null)
-            Text(_error!, style: const TextStyle(color: AppColors.danger)),
         ],
       ),
     );
@@ -163,7 +170,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       context: context,
       builder: (_) => _AddStudentDialog(repo: widget.repo, batches: _batches),
     );
-    if (saved == true) _reload();
+    if (saved == true && mounted) _reload();
   }
 }
 
@@ -216,191 +223,210 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
       await widget.repo.createStudent(payload);
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    _phone.dispose();
+    _parentName.dispose();
+    _parentPhone.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Add a new student',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
+    return PopScope(
+      canPop: !_saving,
+      child: Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Add a new student',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'The student can sign in immediately with the email and password you set here.',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: const Text(
+                  'The student can sign in immediately with the email and password you set here.',
+                  style: AppTextStyles.caption,
+                ),
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    children: [
-                      _field(
-                        _name,
-                        'Full name',
-                        Icons.person_outline,
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
-                      ),
-                      const SizedBox(height: 12),
-                      _field(
-                        _email,
-                        'Email',
-                        Icons.mail_outline,
-                        validator: (v) {
-                          if (v == null || !v.contains('@')) {
-                            return 'Enter a valid email';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _field(
-                        _password,
-                        'Password (optional)',
-                        Icons.lock_outline,
-                      ),
-                      const SizedBox(height: 4),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Leave blank to use the phone number as the initial password.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.muted,
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      children: [
+                        _field(
+                          _name,
+                          'Full name',
+                          Icons.person_outline,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Required'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _email,
+                          'Email',
+                          Icons.mail_outline,
+                          validator: (v) {
+                            if (v == null || !v.contains('@')) {
+                              return 'Enter a valid email';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _password,
+                          'Password (optional)',
+                          Icons.lock_outline,
+                        ),
+                        const SizedBox(height: 4),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Leave blank to use the phone number as the initial password.',
+                            style: AppTextStyles.caption,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      _field(_phone, 'Phone number', Icons.phone_outlined),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _gender,
-                        decoration: const InputDecoration(
-                          labelText: 'Gender',
-                          prefixIcon: Icon(Icons.wc_outlined),
+                        const SizedBox(height: 12),
+                        _field(_phone, 'Phone number', Icons.phone_outlined),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _gender,
+                          decoration: const InputDecoration(
+                            labelText: 'Gender',
+                            prefixIcon: Icon(Icons.wc_outlined),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'MALE',
+                              child: Text('Male'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'FEMALE',
+                              child: Text('Female'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'OTHER',
+                              child: Text('Other'),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => _gender = value),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'MALE', child: Text('Male')),
-                          DropdownMenuItem(
-                            value: 'FEMALE',
-                            child: Text('Female'),
+                        const SizedBox(height: 12),
+                        _dateField(),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _batchId,
+                          decoration: const InputDecoration(
+                            labelText: 'Batch (optional)',
+                            prefixIcon: Icon(Icons.groups_outlined),
                           ),
-                          DropdownMenuItem(
-                            value: 'OTHER',
-                            child: Text('Other'),
-                          ),
-                        ],
-                        onChanged: (value) => setState(() => _gender = value),
-                      ),
-                      const SizedBox(height: 12),
-                      _dateField(),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _batchId,
-                        decoration: const InputDecoration(
-                          labelText: 'Batch (optional)',
-                          prefixIcon: Icon(Icons.groups_outlined),
+                          items: [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('No batch yet'),
+                            ),
+                            ...widget.batches.map(
+                              (batch) => DropdownMenuItem(
+                                value: batch.id,
+                                child: Text('${batch.name}, ${batch.code}'),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _batchId = value),
                         ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('No batch yet'),
-                          ),
-                          ...widget.batches.map(
-                            (batch) => DropdownMenuItem(
-                              value: batch.id,
-                              child: Text('${batch.name}, ${batch.code}'),
+                        const SizedBox(height: 12),
+                        _field(
+                          _parentName,
+                          "Parent's name",
+                          Icons.family_restroom_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _parentPhone,
+                          "Parent's phone",
+                          Icons.contact_phone_outlined,
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            style: const TextStyle(
+                              color: AppColors.danger,
+                              fontSize: 12,
                             ),
                           ),
                         ],
-                        onChanged: (value) => setState(() => _batchId = value),
-                      ),
-                      const SizedBox(height: 12),
-                      _field(
-                        _parentName,
-                        "Parent's name",
-                        Icons.family_restroom_outlined,
-                      ),
-                      const SizedBox(height: 12),
-                      _field(
-                        _parentPhone,
-                        "Parent's phone",
-                        Icons.contact_phone_outlined,
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          _error!,
-                          style: const TextStyle(
-                            color: AppColors.danger,
-                            fontSize: 12,
-                          ),
-                        ),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _saving ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: AppColors.accentInk,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text('Create student'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.accentInk,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Create student'),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -429,7 +455,7 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
           firstDate: DateTime(1990),
           lastDate: now,
         );
-        if (picked != null) {
+        if (picked != null && mounted) {
           setState(
             () => _dateOfBirth = picked.toIso8601String().split('T').first,
           );
@@ -471,6 +497,7 @@ class _StudentDetailDialog extends StatefulWidget {
 class _StudentDetailDialogState extends State<_StudentDetailDialog> {
   Future<StudentDetail>? _future;
   String? _busy;
+  String? _selectedBatchId;
 
   @override
   void initState() {
@@ -478,27 +505,48 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
     _load();
   }
 
-  void _load() =>
-      setState(() => _future = widget.repo.student(widget.studentId));
+  void _load() {
+    if (!mounted) return;
+    setState(() => _future = widget.repo.student(widget.studentId));
+  }
+
+  Future<bool> _confirm(String title, String message) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
 
   Future<void> _act(
     Future<void> Function() action,
     String label, {
     bool closeNestedDialog = false,
   }) async {
+    if (!mounted) return;
     setState(() => _busy = label);
     try {
       await action();
-      if (mounted) {
-        Navigator.pop(context);
-        if (closeNestedDialog) Navigator.pop(context);
-        widget.onChanged();
-      }
+      if (!mounted) return;
+      Navigator.pop(context);
+      if (closeNestedDialog) Navigator.pop(context);
+      widget.onChanged();
     } on ApiException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
-      }
+      if (!mounted) return;
+      AppFeedback.error(context, error);
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -549,6 +597,7 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Close',
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close),
                       ),
@@ -647,15 +696,25 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
                       OutlinedButton(
                         onPressed: _busy != null
                             ? null
-                            : () => _act(
-                                () => widget.repo.setStatus(
-                                  student.id,
-                                  student.status == 'ACTIVE'
-                                      ? 'SUSPENDED'
-                                      : 'ACTIVE',
-                                ),
-                                'status',
-                              ),
+                            : () async {
+                                final activate = student.status != 'ACTIVE';
+                                final confirmed = await _confirm(
+                                  activate
+                                      ? 'Activate student?'
+                                      : 'Suspend student?',
+                                  activate
+                                      ? '${student.name} will be able to sign in again.'
+                                      : '${student.name} will no longer be able to sign in.',
+                                );
+                                if (!mounted || !confirmed) return;
+                                await _act(
+                                  () => widget.repo.setStatus(
+                                    student.id,
+                                    activate ? 'ACTIVE' : 'SUSPENDED',
+                                  ),
+                                  'status',
+                                );
+                              },
                         child: Text(
                           _busy == 'status'
                               ? 'Saving…'
@@ -666,7 +725,7 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
                       ),
                       DropdownButton<String>(
                         hint: const Text('Assign batch'),
-                        value: null,
+                        value: _selectedBatchId,
                         items: widget.batches
                             .map(
                               (batch) => DropdownMenuItem(
@@ -680,16 +739,21 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
                             .toList(),
                         onChanged: _busy != null
                             ? null
-                            : (value) {
-                                if (value != null) {
-                                  _act(
-                                    () => widget.repo.assignBatch(
-                                      student.id,
-                                      value,
-                                    ),
-                                    'batch',
-                                  );
-                                }
+                            : (value) async {
+                                if (value == null) return;
+                                final confirmed = await _confirm(
+                                  'Assign batch?',
+                                  'Move ${student.name} to this batch?',
+                                );
+                                if (!mounted || !confirmed) return;
+                                setState(() => _selectedBatchId = value);
+                                await _act(
+                                  () => widget.repo.assignBatch(
+                                    student.id,
+                                    value,
+                                  ),
+                                  'batch',
+                                );
                               },
                       ),
                       OutlinedButton(
@@ -711,34 +775,57 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
 
   void _showResetPassword(StudentDetail student) {
     final controller = TextEditingController();
+    final form = GlobalKey<FormState>();
+    var resetting = false;
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text("Reset ${student.firstNameOrEmail}'s password"),
-        content: TextField(
-          controller: controller,
-          obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'New password',
-            helperText: 'Minimum 8 characters',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => _act(
-              () => widget.repo.resetPassword(student.id, controller.text),
-              'password',
-              closeNestedDialog: true,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (builderContext, setDialogState) => AlertDialog(
+          title: Text("Reset ${student.firstNameOrEmail}'s password"),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'New password',
+                helperText: 'Minimum 8 characters',
+              ),
+              validator: (value) => (value == null || value.length < 8)
+                  ? 'Use at least 8 characters'
+                  : null,
             ),
-            child: const Text('Reset'),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: (_busy == 'password' || resetting)
+                  ? null
+                  : () {
+                      if (!form.currentState!.validate()) return;
+                      setDialogState(() => resetting = true);
+                      _act(
+                        () => widget.repo.resetPassword(
+                          student.id,
+                          controller.text,
+                        ),
+                        'password',
+                        closeNestedDialog: true,
+                      ).then((_) {
+                        if (builderContext.mounted) {
+                          setDialogState(() => resetting = false);
+                        }
+                      });
+                    },
+              child: Text(resetting ? 'Resetting…' : 'Reset'),
+            ),
+          ],
+        ),
       ),
-    );
+    ).then((_) => controller.dispose());
   }
 }
 
@@ -754,10 +841,11 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(AppSpacing.sm),
     decoration: BoxDecoration(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(12),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      border: Border.all(color: AppColors.line),
     ),
     child: Column(
       children: [
@@ -769,10 +857,10 @@ class _Metric extends StatelessWidget {
             color: AppColors.primaryDark,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: AppColors.muted),
+          style: AppTextStyles.caption.copyWith(color: AppColors.ink),
         ),
       ],
     ),

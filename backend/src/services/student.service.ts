@@ -104,8 +104,14 @@ export const createStudent = async (input: CreateStudentInput) => {
   if (existing) throw ApiError.conflict('A user with this email already exists.');
 
   if (input.batchId) {
-    const batch = await prisma.batch.findUnique({ where: { id: input.batchId } });
+    const batch = await prisma.batch.findUnique({
+      where: { id: input.batchId },
+      include: { _count: { select: { students: true } } },
+    });
     if (!batch) throw ApiError.notFound('Batch not found.');
+    if (batch._count.students >= batch.capacity) {
+      throw ApiError.badRequest('This batch has reached its capacity.');
+    }
   }
 
   const password = input.password || input.phone;
@@ -277,20 +283,24 @@ export const assignStudentBatch = async (studentId: string, batchId: string | nu
   const student = await prisma.student.findUnique({ where: { id: studentId } });
   if (!student) throw ApiError.notFound('Student not found.');
 
+  let batch = null;
   if (batchId) {
-    const batch = await prisma.batch.findUnique({ where: { id: batchId } });
+    batch = await prisma.batch.findUnique({
+      where: { id: batchId },
+      include: { _count: { select: { students: true } } },
+    });
     if (!batch) throw ApiError.notFound('Batch not found.');
+    if (student.batchId !== batchId && batch._count.students >= batch.capacity) {
+      throw ApiError.badRequest('This batch has reached its capacity.');
+    }
   }
 
-  // Move existing enrollments to the new batch course when assigned to a batch.
-  if (batchId) {
-    const batch = await prisma.batch.findUniqueOrThrow({ where: { id: batchId } });
-    const existing = await prisma.courseEnrollment.findFirst({
-      where: { studentId },
-    });
-    if (existing) {
+  // Keep course access aligned with the assigned batch.
+  const existingEnrollment = await prisma.courseEnrollment.findFirst({ where: { studentId } });
+  if (batch) {
+    if (existingEnrollment) {
       await prisma.courseEnrollment.update({
-        where: { id: existing.id },
+        where: { id: existingEnrollment.id },
         data: { courseId: batch.courseId, batchId: batch.id },
       });
     } else {
@@ -298,6 +308,11 @@ export const assignStudentBatch = async (studentId: string, batchId: string | nu
         data: { studentId, courseId: batch.courseId, batchId: batch.id },
       });
     }
+  } else if (existingEnrollment) {
+    await prisma.courseEnrollment.update({
+      where: { id: existingEnrollment.id },
+      data: { batchId: null },
+    });
   }
 
   return prisma.student.update({

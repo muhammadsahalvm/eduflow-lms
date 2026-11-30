@@ -3,7 +3,7 @@ import * as student from '../controllers/student.controller';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { upload } from '../middleware/upload';
-import { lessonProgressSchema, submitAssignmentSchema } from '../validators/index.schema';
+import { submitAssignmentSchema } from '../validators/index.schema';
 
 const router = Router();
 
@@ -16,11 +16,6 @@ router.get('/me', student.getMe);
 // ---------------- Courses ----------------
 router.get('/courses', student.getCourses);
 router.get('/courses/:id', student.getCourse);
-router.post(
-  '/lessons/:lessonId/progress',
-  validate(lessonProgressSchema),
-  student.updateLessonProgress
-);
 
 // ---------------- Attendance ----------------
 router.get('/attendance', student.getAttendance);

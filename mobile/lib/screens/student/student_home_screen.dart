@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../core/feedback.dart';
 import '../../core/format.dart';
+import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
 import '../../repos/student_repository.dart';
 
 class StudentHomeScreen extends StatefulWidget {
-  const StudentHomeScreen({super.key, required this.user, required this.repo});
+  const StudentHomeScreen({
+    super.key,
+    required this.user,
+    required this.repo,
+    this.onNavigate,
+    this.onOpenNotifications,
+    this.notificationVersion = 0,
+  });
 
   final AuthUser user;
   final StudentRepository repo;
+  final void Function(AppSection)? onNavigate;
+  final VoidCallback? onOpenNotifications;
+  final int notificationVersion;
 
   @override
   State<StudentHomeScreen> createState() => _StudentHomeScreenState();
@@ -19,12 +31,21 @@ class StudentHomeScreen extends StatefulWidget {
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
   Future<StudentDashboard>? _dashboard;
   Future<List<Notice>>? _notifications;
+  bool _markingAll = false;
 
   @override
   void initState() {
     super.initState();
     _reload();
   }
+
+  @override
+  void didUpdateWidget(StudentHomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.notificationVersion != widget.notificationVersion) _reload();
+  }
+
+  void _navigate(AppSection section) => widget.onNavigate?.call(section);
 
   void _reload() {
     setState(() {
@@ -48,270 +69,294 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     }
   }
 
+  Future<void> _markAllRead() async {
+    if (_markingAll || !mounted) return;
+    setState(() => _markingAll = true);
+    try {
+      await widget.repo.markAllNotificationsRead();
+      if (mounted) {
+        _reload();
+        AppFeedback.success(context, 'Notifications marked as read.');
+      }
+    } on Object catch (error) {
+      if (mounted) AppFeedback.error(context, error);
+    } finally {
+      if (mounted) setState(() => _markingAll = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<StudentDashboard>(
       future: _dashboard,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingView();
+          return const LoadingView(message: 'Preparing your day…');
         }
         if (snapshot.hasError) {
-          return ErrorView('${snapshot.error}', onRetry: _reload);
+          return ErrorView(snapshot.error, onRetry: _reload);
         }
         final data = snapshot.data!;
+        final courses = data.courseProgress.take(2).toList();
+        final assignments = data.assignments.take(3).toList();
+        final marks = data.marks.take(2).toList();
+        final notices = data.notices.take(2).toList();
+
         return RefreshIndicator(
           color: AppColors.accent,
-          backgroundColor: AppColors.paper2,
+          backgroundColor: AppColors.surface,
           onRefresh: _refresh,
           child: ScreenPadding(
             child: ListView(
               children: [
                 Entrance(
-                  child: Text(
-                    'Hello, ${widget.user.firstName}',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Entrance(
-                  delay: 60,
-                  child: Text(
-                    data.batchName != null
+                  child: PageHero(
+                    eyebrow: 'Student space',
+                    title: 'Hello, ${widget.user.firstName}',
+                    subtitle: data.batchName != null
                         ? '${data.batchName}, ${data.courseTitle ?? ''}'
                         : 'Welcome to your learning space.',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.muted,
+                  ),
+                ),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.35,
+                  children: [
+                    StatCard(
+                      label: 'Course progress',
+                      value: '${data.stats.courseProgress}%',
+                      icon: Icons.trending_up,
+                      onTap: () => _navigate(AppSection.courses),
                     ),
-                  ),
+                    StatCard(
+                      label: 'Attendance',
+                      value: '${data.stats.attendancePercent}%',
+                      icon: Icons.fact_check_outlined,
+                      onTap: () => _navigate(AppSection.attendance),
+                    ),
+                    StatCard(
+                      label: 'Assignments due',
+                      value: '${data.assignments.length}',
+                      icon: Icons.assignment_outlined,
+                      onTap: () => _navigate(AppSection.tasks),
+                    ),
+                    StatCard(
+                      label: 'Average marks',
+                      value: '${data.stats.averageMarks}',
+                      icon: Icons.grade_outlined,
+                      onTap: () => _navigate(AppSection.tasks),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                Entrance(
-                  delay: 120,
-                  child: GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.35,
-                    children: [
-                      StatCard(
-                        label: 'Course progress',
-                        value: '${data.stats.courseProgress}%',
-                        icon: Icons.trending_up,
-                        onTap: () {},
-                      ),
-                      StatCard(
-                        label: 'Attendance',
-                        value: '${data.stats.attendancePercent}%',
-                        icon: Icons.fact_check_outlined,
-                        color: AppColors.success,
-                        tint: AppColors.successTint,
-                      ),
-                      StatCard(
-                        label: 'Assignments due',
-                        value: '${data.assignments.length}',
-                        icon: Icons.assignment_outlined,
-                        color: AppColors.warning,
-                        tint: AppColors.warningTint,
-                      ),
-                      StatCard(
-                        label: 'Average marks',
-                        value: '${data.stats.averageMarks}',
-                        icon: Icons.grade_outlined,
-                        color: AppColors.secondary,
-                        tint: AppColors.secondaryTint,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const SectionHeader('Your courses'),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader('Class schedule'),
                 Card(
-                  child: data.courseProgress.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'No enrolled courses yet.',
-                            style: TextStyle(color: AppColors.muted),
-                          ),
+                  child: data.currentBatch == null && data.nextBatch == null
+                      ? const EmptyView(
+                          'No classes scheduled',
+                          message: 'Your batch schedule will appear here.',
+                          icon: Icons.event_available_outlined,
+                          compact: true,
                         )
                       : Column(
                           children: [
-                            for (var i = 0; i < data.courseProgress.length; i++)
-                              Column(
-                                children: [
-                                  if (i > 0) const Divider(height: 1),
-                                  Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                data.courseProgress[i].title,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 13,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              '${data.courseProgress[i].percent}%',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.primaryDark,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        ProgressLine(
-                                          data.courseProgress[i].percent,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                            if (data.currentBatch != null)
+                              ClassSlotCard(
+                                label: "Today's class",
+                                slot: data.currentBatch!,
+                                onTap: () => _navigate(AppSection.courses),
+                              ),
+                            if (data.currentBatch != null &&
+                                data.nextBatch != null)
+                              const Divider(height: 1),
+                            if (data.nextBatch != null)
+                              ClassSlotCard(
+                                label: 'Next class',
+                                slot: data.nextBatch!,
+                                onTap: () => _navigate(AppSection.courses),
                               ),
                           ],
                         ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader(
+                  'Your courses',
+                  onTap: data.courseProgress.length > 2
+                      ? () => _navigate(AppSection.courses)
+                      : null,
+                ),
+                Card(
+                  child: courses.isEmpty
+                      ? const EmptyView(
+                          'No enrolled courses',
+                          message: 'Ask an admin to assign you to a batch.',
+                          icon: Icons.menu_book_outlined,
+                          compact: true,
+                        )
+                      : Column(
+                          children: [
+                            for (var i = 0; i < courses.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                onTap: () => _navigate(AppSection.courses),
+                                title: Text(
+                                  courses[i].title,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: ProgressLine(courses[i].percent),
+                                ),
+                                trailing: Text('${courses[i].percent}%'),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 SectionHeader(
                   'Coming up',
-                  action: TextButton(
-                    onPressed: _reload,
-                    child: const Text('Refresh'),
-                  ),
+                  onTap: () => _navigate(AppSection.tasks),
+                  actionLabel: 'View all',
                 ),
                 Card(
-                  child: data.assignments.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'No upcoming assignments.',
-                            style: TextStyle(color: AppColors.muted),
-                          ),
+                  child: assignments.isEmpty
+                      ? const EmptyView(
+                          'Nothing due soon',
+                          icon: Icons.assignment_outlined,
+                          compact: true,
                         )
                       : Column(
-                          children: data.assignments
-                              .map(
-                                (assignment) => ListTile(
-                                  leading: const Icon(
-                                    Icons.assignment_outlined,
-                                    color: AppColors.primary,
-                                  ),
-                                  title: Text(
-                                    assignment.title,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    'Due ${Fmt.date(assignment.dueDate)}',
-                                  ),
-                                  trailing: StatusChip.status(
-                                    assignment.mySubmission?.status,
+                          children: [
+                            for (var i = 0; i < assignments.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                onTap: () => _navigate(AppSection.tasks),
+                                leading: const Icon(
+                                  Icons.assignment_outlined,
+                                  color: AppColors.ink2,
+                                ),
+                                title: Text(
+                                  assignments[i].title,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              )
-                              .toList(),
+                                subtitle: Text(
+                                  'Due ${Fmt.date(assignments[i].dueDate)}',
+                                ),
+                                trailing: StatusChip.status(
+                                  assignments[i].mySubmission?.status,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                 ),
-                const SizedBox(height: 20),
-                const SectionHeader('Latest marks'),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader(
+                  'Latest marks',
+                  onTap: data.marks.length > 2
+                      ? () => _navigate(AppSection.tasks)
+                      : null,
+                ),
                 Card(
-                  child: data.marks.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'No graded work yet.',
-                            style: TextStyle(color: AppColors.muted),
-                          ),
+                  child: marks.isEmpty
+                      ? const EmptyView(
+                          'No graded work yet',
+                          icon: Icons.grade_outlined,
+                          compact: true,
                         )
                       : Column(
-                          children: data.marks
-                              .map(
-                                (submission) => ListTile(
-                                  title: Text(
-                                    submission.assignmentTitle ?? 'Assignment',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    'Graded ${Fmt.date(submission.gradedAt)}',
-                                  ),
-                                  trailing: Text(
-                                    '${submission.marks ?? 0}/${submission.maxMarks ?? 100}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryDark,
-                                    ),
+                          children: [
+                            for (var i = 0; i < marks.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                title: Text(
+                                  marks[i].assignmentTitle ?? 'Assignment',
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              )
-                              .toList(),
+                                subtitle: Text(
+                                  'Graded ${Fmt.date(marks[i].gradedAt)}',
+                                ),
+                                trailing: Text(
+                                  '${marks[i].marks ?? 0}/${marks[i].maxMarks ?? 100}',
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                 ),
-                const SizedBox(height: 20),
-                const SectionHeader('Notices'),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader(
+                  'Notices',
+                  onTap: data.notices.length > 2
+                      ? () => _navigate(AppSection.tasks)
+                      : null,
+                ),
                 Card(
-                  child: data.notices.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'Nothing new.',
-                            style: TextStyle(color: AppColors.muted),
-                          ),
+                  child: notices.isEmpty
+                      ? const EmptyView(
+                          'Nothing new',
+                          icon: Icons.campaign_outlined,
+                          compact: true,
                         )
                       : Column(
-                          children: data.notices
-                              .map(
-                                (notice) => ListTile(
-                                  title: Text(
-                                    notice.title,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                          children: [
+                            for (var i = 0; i < notices.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                dense: true,
+                                title: Text(
+                                  notices[i].title,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  subtitle: Text(
-                                    '${notice.content}\n${Fmt.relative(notice.createdAt)}',
-                                    maxLines: 3,
-                                  ),
-                                  isThreeLine: true,
                                 ),
-                              )
-                              .toList(),
+                                subtitle: Text(notices[i].content, maxLines: 2),
+                              ),
+                            ],
+                          ],
                         ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
                 SectionHeader(
                   'Notifications',
-                  action: TextButton(
-                    onPressed: () async {
-                      await widget.repo.markAllNotificationsRead();
-                      _reload();
-                    },
-                    child: const Text('Mark all read'),
+                  action: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_markingAll)
+                        const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        TextButton(
+                          onPressed: _markAllRead,
+                          child: const Text('Mark all read'),
+                        ),
+                      if (widget.onOpenNotifications != null)
+                        TextButton(
+                          onPressed: widget.onOpenNotifications,
+                          child: const Text('Open'),
+                        ),
+                    ],
                   ),
                 ),
                 Card(
-                  child: _Notifications(
+                  child: _NotificationsPreview(
                     future: _notifications,
                     repo: widget.repo,
                     onChanged: _reload,
@@ -326,8 +371,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   }
 }
 
-class _Notifications extends StatelessWidget {
-  const _Notifications({
+class _NotificationsPreview extends StatefulWidget {
+  const _NotificationsPreview({
     required this.future,
     required this.repo,
     required this.onChanged,
@@ -338,55 +383,81 @@ class _Notifications extends StatelessWidget {
   final VoidCallback onChanged;
 
   @override
+  State<_NotificationsPreview> createState() => _NotificationsPreviewState();
+}
+
+class _NotificationsPreviewState extends State<_NotificationsPreview> {
+  final Set<String> _busyIds = <String>{};
+
+  Future<void> _markRead(Notice notice) async {
+    if (_busyIds.contains(notice.id) || !mounted) return;
+    setState(() => _busyIds.add(notice.id));
+    try {
+      await widget.repo.markNotificationRead(notice.id);
+      if (mounted) widget.onChanged();
+    } on Object catch (error) {
+      if (mounted) AppFeedback.error(context, error);
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(notice.id));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<List<Notice>>(
-    future: future,
+    future: widget.future,
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Padding(
-          padding: EdgeInsets.all(16),
-          child: LinearProgressIndicator(),
+        return const InlineLoader(message: 'Checking notifications…');
+      }
+      if (snapshot.hasError) {
+        return ErrorView(
+          snapshot.error,
+          compact: true,
+          onRetry: widget.onChanged,
         );
       }
-      if (snapshot.hasError || snapshot.data!.isEmpty) {
-        return const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            'You are all caught up.',
-            style: TextStyle(color: AppColors.muted),
-          ),
+      final notices = (snapshot.data ?? const <Notice>[]).take(3).toList();
+      if (notices.isEmpty) {
+        return const EmptyView(
+          'You are all caught up',
+          icon: Icons.notifications_none,
+          compact: true,
         );
       }
       return Column(
-        children: snapshot.data!
-            .map(
-              (notice) => ListTile(
-                leading: Icon(
-                  notice.isRead
-                      ? Icons.notifications_none
-                      : Icons.notifications_active,
-                  color: notice.isRead ? AppColors.muted : AppColors.primary,
-                ),
-                title: Text(
-                  notice.title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  '${notice.content}\n${Fmt.relative(notice.createdAt)}',
-                  maxLines: 3,
-                ),
-                isThreeLine: true,
-                onTap: notice.isRead
-                    ? null
-                    : () async {
-                        await repo.markNotificationRead(notice.id);
-                        onChanged();
-                      },
+        children: [
+          for (var i = 0; i < notices.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            ListTile(
+              dense: true,
+              leading: Icon(
+                notices[i].isRead
+                    ? Icons.notifications_none
+                    : Icons.notifications_active_outlined,
+                color: notices[i].isRead ? AppColors.muted : AppColors.accent,
               ),
-            )
-            .toList(),
+              title: Text(
+                notices[i].title,
+                style: AppTextStyles.body.copyWith(
+                  fontWeight: notices[i].isRead
+                      ? FontWeight.w500
+                      : FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(notices[i].content, maxLines: 1),
+              trailing: _busyIds.contains(notices[i].id)
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : null,
+              onTap: notices[i].isRead || _busyIds.contains(notices[i].id)
+                  ? null
+                  : () => _markRead(notices[i]),
+            ),
+          ],
+        ],
       );
     },
   );

@@ -1,0 +1,73 @@
+workflows:
+  eduflow-ios-testflight:
+    name: EduFlow iOS - TestFlight
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    working_directory: mobile
+
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      cocoapods: default
+      groups:
+        - eduflow_appstore
+      vars:
+        BUNDLE_ID: "com.sanjayksanthosh.eduflow"
+        APP_VERSION: "1.0.0"
+        API_URL: "https://eduflow-lms-gamma-two.vercel.app/api"
+
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $CM_BUILD_DIR/mobile/ios/Pods
+
+    scripts:
+      - name: Install Flutter packages
+        script: flutter pub get
+
+      - name: Analyze Flutter code
+        script: flutter analyze
+
+      - name: Install iOS pods
+        script: |
+          find ios -name Podfile -execdir pod install \;
+
+      - name: Initialize keychain
+        script: keychain initialize
+
+      - name: Fetch App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+
+      - name: Add signing certificate to keychain
+        script: keychain add-certificates
+
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+
+      - name: Build signed IPA
+        script: |
+          BUILD_NUMBER=$(date +%s)
+          flutter build ipa --release \
+            --build-name="$APP_VERSION" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define="EDUFLOW_API_URL=$API_URL" \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+
+    publishing:
+      app_store_connect:
+        # Values come from the eduflow_appstore secret group in Codemagic.
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+
+        # Upload to App Store Connect without beta review. Add the build to
+        # your own Apple ID under TestFlight > Internal Testing to install it.
+        submit_to_testflight: false

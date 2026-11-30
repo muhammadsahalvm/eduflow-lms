@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../core/api_client.dart';
 import '../../core/format.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
 import '../../repos/student_repository.dart';
+import 'student_assignment_detail_screen.dart';
 
 class StudentTasksScreen extends StatefulWidget {
   const StudentTasksScreen({super.key, required this.repo});
@@ -18,9 +19,13 @@ class StudentTasksScreen extends StatefulWidget {
 
 class _StudentTasksScreenState extends State<StudentTasksScreen>
     with SingleTickerProviderStateMixin {
+  static const _pageSize = 5;
+
   late final TabController _tabs;
   Future<List<Assignment>>? _assignments;
   Future<List<Notice>>? _notices;
+  int _visibleAssignments = _pageSize;
+  int _visibleNotices = _pageSize;
 
   @override
   void initState() {
@@ -33,6 +38,8 @@ class _StudentTasksScreenState extends State<StudentTasksScreen>
     setState(() {
       _assignments = widget.repo.assignments();
       _notices = widget.repo.announcements();
+      _visibleAssignments = _pageSize;
+      _visibleNotices = _pageSize;
     });
   }
 
@@ -42,15 +49,39 @@ class _StudentTasksScreenState extends State<StudentTasksScreen>
     super.dispose();
   }
 
+  Widget _moreButton({
+    required bool expanded,
+    required VoidCallback onPressed,
+  }) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+      label: Text(expanded ? 'Show less' : 'View more'),
+    ),
+  );
+
+  Future<void> _openAssignment(Assignment assignment) async {
+    final saved = await Navigator.of(context).push<bool>(
+      AppPageRoute(
+        child: StudentAssignmentScreen(
+          repo: widget.repo,
+          assignment: assignment,
+        ),
+      ),
+    );
+    if (saved == true && mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         TabBar(
           controller: _tabs,
-          labelColor: AppColors.primaryDark,
+          labelColor: AppColors.accent,
           unselectedLabelColor: AppColors.muted,
-          indicatorColor: AppColors.primary,
+          indicatorColor: AppColors.accent,
           tabs: const [
             Tab(text: 'Assignments'),
             Tab(text: 'Notices'),
@@ -64,73 +95,83 @@ class _StudentTasksScreenState extends State<StudentTasksScreen>
                 future: _assignments,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const LoadingView();
+                    return const LoadingView(message: 'Loading assignments…');
                   }
                   if (snapshot.hasError) {
-                    return ErrorView('${snapshot.error}', onRetry: _reload);
+                    return ErrorView(snapshot.error, onRetry: _reload);
                   }
-                  if (snapshot.data!.isEmpty) {
+                  final all = snapshot.data ?? const <Assignment>[];
+                  if (all.isEmpty) {
                     return const EmptyView(
                       'No assignments yet',
+                      message: 'New work from your mentor will appear here.',
                       icon: Icons.assignment_outlined,
                     );
                   }
+                  final visible = all.take(_visibleAssignments).toList();
                   return RefreshIndicator(
                     onRefresh: () async => _reload(),
-                    child: ListView.separated(
+                    child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                      itemCount: snapshot.data!.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final assignment = snapshot.data![index];
-                        final submission = assignment.mySubmission;
-                        return Card(
-                          child: ListTile(
-                            onTap: () => _showSubmitDialog(assignment),
-                            leading: const Icon(
-                              Icons.assignment_outlined,
-                              color: AppColors.primary,
-                            ),
-                            title: Text(
-                              assignment.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
+                      children: [
+                        for (final assignment in visible) ...[
+                          Card(
+                            child: ListTile(
+                              onTap: () => _openAssignment(assignment),
+                              leading: const Icon(
+                                Icons.assignment_outlined,
+                                color: AppColors.ink2,
+                              ),
+                              title: Text(
+                                assignment.title,
+                                style: AppTextStyles.body.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Due ${Fmt.date(assignment.dueDate)}, '
+                                '${assignment.maxMarks} marks',
+                              ),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (assignment.mySubmission?.marks != null)
+                                    Text(
+                                      '${assignment.mySubmission!.marks}/${assignment.maxMarks}',
+                                      style: AppTextStyles.body.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    )
+                                  else
+                                    StatusChip.status(
+                                      assignment.mySubmission?.status ??
+                                          'PENDING',
+                                    ),
+                                  const Text(
+                                    'Open',
+                                    style: AppTextStyles.caption,
+                                  ),
+                                ],
                               ),
                             ),
-                            subtitle: Text(
-                              'Due ${Fmt.date(assignment.dueDate)}, ${assignment.maxMarks} marks',
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (submission?.marks != null)
-                                  Text(
-                                    '${submission!.marks}/${assignment.maxMarks}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryDark,
-                                      fontSize: 14,
-                                    ),
-                                  )
-                                else
-                                  StatusChip.status(
-                                    submission?.status ?? 'PENDING',
-                                  ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'tap to submit',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
-                        );
-                      },
+                          const SizedBox(height: 10),
+                        ],
+                        if (all.length > _pageSize)
+                          _moreButton(
+                            expanded: _visibleAssignments >= all.length,
+                            onPressed: () => setState(() {
+                              _visibleAssignments =
+                                  _visibleAssignments >= all.length
+                                  ? _pageSize
+                                  : (_visibleAssignments + _pageSize).clamp(
+                                      _pageSize,
+                                      all.length,
+                                    );
+                            }),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -139,42 +180,56 @@ class _StudentTasksScreenState extends State<StudentTasksScreen>
                 future: _notices,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const LoadingView();
+                    return const LoadingView(message: 'Loading notices…');
                   }
                   if (snapshot.hasError) {
-                    return ErrorView('${snapshot.error}', onRetry: _reload);
+                    return ErrorView(snapshot.error, onRetry: _reload);
                   }
-                  if (snapshot.data!.isEmpty) {
+                  final all = snapshot.data ?? const <Notice>[];
+                  if (all.isEmpty) {
                     return const EmptyView(
                       'No notices yet',
+                      message: 'Announcements from your mentors appear here.',
                       icon: Icons.campaign_outlined,
                     );
                   }
+                  final visible = all.take(_visibleNotices).toList();
                   return RefreshIndicator(
                     onRefresh: () async => _reload(),
-                    child: ListView.separated(
+                    child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                      itemCount: snapshot.data!.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final notice = snapshot.data![index];
-                        return Card(
-                          child: ListTile(
-                            title: Text(
-                              notice.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
+                      children: [
+                        for (final notice in visible) ...[
+                          Card(
+                            child: ListTile(
+                              title: Text(
+                                notice.title,
+                                style: AppTextStyles.body.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
+                              subtitle: Text(
+                                '${notice.content}\n${notice.author ?? 'EduFlow'}, ${Fmt.relative(notice.createdAt)}',
+                                maxLines: 3,
+                              ),
+                              isThreeLine: true,
                             ),
-                            subtitle: Text(
-                              '${notice.content}\n${notice.author ?? 'EduFlow'}, ${Fmt.relative(notice.createdAt)}',
-                              maxLines: 3,
-                            ),
-                            isThreeLine: true,
                           ),
-                        );
-                      },
+                          const SizedBox(height: 10),
+                        ],
+                        if (all.length > _pageSize)
+                          _moreButton(
+                            expanded: _visibleNotices >= all.length,
+                            onPressed: () => setState(() {
+                              _visibleNotices = _visibleNotices >= all.length
+                                  ? _pageSize
+                                  : (_visibleNotices + _pageSize).clamp(
+                                      _pageSize,
+                                      all.length,
+                                    );
+                            }),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -184,78 +239,5 @@ class _StudentTasksScreenState extends State<StudentTasksScreen>
         ),
       ],
     );
-  }
-
-  Future<void> _showSubmitDialog(Assignment assignment) async {
-    final content = TextEditingController(
-      text: assignment.mySubmission?.feedback ?? '',
-    );
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(assignment.title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (assignment.description != null) ...[
-              Text(
-                assignment.description!,
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Text(
-              'Due ${Fmt.date(assignment.dueDate)}, ${assignment.maxMarks} marks',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: content,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Your submission note',
-                hintText: 'Add a short note or link',
-              ),
-            ),
-            if (assignment.mySubmission != null) ...[
-              const SizedBox(height: 10),
-              StatusChip.status(assignment.mySubmission!.status),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            child: const Text('Submit'),
-            onPressed: () async {
-              try {
-                await widget.repo.submitAssignment(
-                  assignment.id,
-                  content.text.trim(),
-                );
-                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-              } on ApiException catch (error) {
-                if (dialogContext.mounted) {
-                  ScaffoldMessenger.of(dialogContext)
-                      .showSnackBar(SnackBar(content: Text(error.message)));
-                }
-              }
-            },
-          ),
-        ],
-      ),
-    );
-    if (saved == true) {
-      _reload();
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Assignment submitted.')));
-      }
-    }
   }
 }

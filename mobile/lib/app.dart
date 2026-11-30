@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/api_client.dart';
+import 'core/motion.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'repos/admin_repository.dart';
@@ -57,7 +58,7 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     context.read<Session>().restore();
-    _minimumHold = Timer(const Duration(milliseconds: 1100), () {
+    _minimumHold = Timer(const Duration(milliseconds: 700), () {
       if (!mounted) return;
       setState(() => _holdComplete = true);
     });
@@ -74,28 +75,18 @@ class _AuthGateState extends State<AuthGate> {
     final session = context.watch<Session>();
     final showSplash = session.restoring || !_holdComplete;
 
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 320),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.015),
-            end: Offset.zero,
-          ).animate(animation),
-          child: child,
-        ),
+    if (showSplash) {
+      return const AppStateSwitcher(stateKey: 'splash', child: SplashScreen());
+    }
+    if (!session.isSignedIn) {
+      return const AppStateSwitcher(stateKey: 'login', child: LoginScreen());
+    }
+    return AppStateSwitcher(
+      stateKey: 'shell-${session.user!.id}',
+      child: AppShell(
+        key: ValueKey('shell-${session.user!.id}'),
+        user: session.user!,
       ),
-      child: showSplash
-          ? const SplashScreen(key: ValueKey('splash'))
-          : !session.isSignedIn
-          ? const LoginScreen(key: ValueKey('login'))
-          : AppShell(
-              key: ValueKey('shell-${session.user!.id}'),
-              user: session.user!,
-            ),
     );
   }
 }

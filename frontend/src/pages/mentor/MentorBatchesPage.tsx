@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { StudentLessonsDialog } from "@/components/mentor/StudentLessonsDialog"
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,11 @@ export function MentorBatchesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [lessonTarget, setLessonTarget] = useState<{
+    studentId: string
+    batchId: string
+    name: string
+  } | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -118,12 +124,28 @@ export function MentorBatchesPage() {
         </div>
       )}
 
-      <BatchDetailDialog batchId={detailId} onClose={() => setDetailId(null)} />
+      <BatchDetailDialog
+        batchId={detailId}
+        onClose={() => setDetailId(null)}
+        onManageLessons={(id, studentId, name) => setLessonTarget({ batchId: id, studentId, name })}
+      />
+      <StudentLessonsDialog
+        studentId={lessonTarget?.studentId ?? null}
+        batchId={lessonTarget?.batchId ?? null}
+        studentName={lessonTarget?.name ?? null}
+        onClose={() => setLessonTarget(null)}
+      />
     </div>
   )
 }
 
-function BatchDetailDialog({ batchId, onClose }: { batchId: string | null; onClose: () => void }) {
+interface BatchDetailDialogProps {
+  batchId: string | null
+  onClose: () => void
+  onManageLessons: (batchId: string, studentId: string, studentName: string) => void
+}
+
+function BatchDetailDialog({ batchId, onClose, onManageLessons }: BatchDetailDialogProps) {
   const [batch, setBatch] = useState<BatchDetail | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -174,7 +196,20 @@ function BatchDetailDialog({ batchId, onClose }: { batchId: string | null; onClo
                       </p>
                     </div>
                   </div>
-                  <Badge variant="outline">{student.user.email}</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() =>
+                      onManageLessons(
+                        batch.id,
+                        student.id,
+                        fullName(student.user.firstName, student.user.lastName)
+                      )
+                    }
+                  >
+                    Lessons
+                  </Button>
                 </li>
               ))}
             </ul>

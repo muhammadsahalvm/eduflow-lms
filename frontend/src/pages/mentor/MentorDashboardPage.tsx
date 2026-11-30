@@ -4,12 +4,13 @@ import { PageHeader } from "@/components/shared/PageHeader"
 import { StatCard } from "@/components/shared/StatCard"
 import { PageLoader } from "@/components/shared/PageLoader"
 import { ErrorState } from "@/components/shared/ErrorState"
+import { ClassSlotCard } from "@/components/shared/ClassSlotCard"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useApi } from "@/hooks/useApi"
 import { formatDate, timeAgo } from "@/lib/format"
-import type { Announcement } from "@/lib/types"
+import type { Announcement, ClassSlot } from "@/lib/types"
 
 interface MentorBatchRow {
   id: string
@@ -48,6 +49,75 @@ interface MentorDashboardData {
   assignments: UpcomingAssignment[]
   announcements: Announcement[]
   progressData: MentorProgressRow[]
+  todayClasses?: ClassSlot[]
+  currentBatch?: ClassSlot | null
+  nextBatch?: ClassSlot | null
+}
+
+const DAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+]
+
+const formatTimeLabel = (value: string) => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim())
+  if (!match) return "9:00 AM"
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`
+}
+
+const slotFromBatch = (batch: MentorBatchRow, day: Date): ClassSlot => {
+  const time = batch.classTime?.trim() || "09:00"
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time)
+  const hour = match ? Number(match[1]) : 9
+  const minute = match ? Number(match[2]) : 0
+  const occursAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute)
+  return {
+    batchId: batch.id,
+    batchName: batch.name,
+    batchCode: batch.code,
+    courseTitle: batch.course.title,
+    courseCode: null,
+    date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`,
+    occursAt: occursAt.toISOString(),
+    day: DAY_NAMES[day.getDay()],
+    time,
+    timeLabel: formatTimeLabel(time),
+    studentCount: batch._count.students,
+    mentorName: null,
+    status: "ACTIVE",
+  }
+}
+
+/** Fallback for older dashboard payloads without schedule fields. */
+const buildSchedule = (batches: MentorBatchRow[]) => {
+  const now = new Date()
+  const todayClasses = batches
+    .filter((batch) => (batch.classDays ?? []).includes(now.getDay()))
+    .map((batch) => slotFromBatch(batch, now))
+    .sort((a, b) => a.occursAt.localeCompare(b.occursAt))
+
+  let nextBatch: ClassSlot | null = null
+  for (let offset = 0; offset <= 60; offset += 1) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+    const candidates = batches
+      .filter((batch) => (batch.classDays ?? []).includes(day.getDay()))
+      .map((batch) => slotFromBatch(batch, day))
+      .filter((slot) => offset > 0 || new Date(slot.occursAt) > now)
+      .sort((a, b) => a.occursAt.localeCompare(b.occursAt))
+    if (candidates.length > 0) {
+      nextBatch = candidates[0]
+      break
+    }
+  }
+
+  return { todayClasses, currentBatch: todayClasses[0] ?? null, nextBatch }
 }
 
 export function MentorDashboardPage() {
@@ -63,12 +133,22 @@ export function MentorDashboardPage() {
     )
   }
 
-  const { stats, batches, assignments, announcements, progressData } = data
+  const {
+    stats,
+    batches,
+    assignments,
+    announcements,
+    progressData,
+    todayClasses: backendTodayClasses,
+    currentBatch: backendCurrentBatch,
+    nextBatch: backendNextBatch,
+  } = data
 
-  const todayIndex = new Date().getDay()
-  const todayClasses = batches
-    .filter((batch) => (batch.classDays ?? []).includes(todayIndex))
-    .sort((a, b) => (a.classTime ?? "99:99").localeCompare(b.classTime ?? "99:99"))
+  const fallback = buildSchedule(batches)
+  const todayClasses = backendTodayClasses?.length ? backendTodayClasses : fallback.todayClasses
+  const currentBatch =
+    backendCurrentBatch !== undefined ? backendCurrentBatch : fallback.currentBatch
+  const nextBatch = backendNextBatch !== undefined ? backendNextBatch : fallback.nextBatch
   const dayLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",
     day: "numeric",
@@ -89,53 +169,61 @@ export function MentorDashboardPage() {
         }
       />
 
-      <Card className="animate-page overflow-hidden border-primary/25">
+      <Card className="overflow-hidden border-border">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
           <CardTitle className="flex items-center gap-2">
             <CalendarDays className="size-4 text-primary" />
-            Today&apos;s Schedule
+            Classes
           </CardTitle>
-          <Badge variant="secondary" className="">
-            {dayLabel}
-          </Badge>
+          <Badge variant="secondary">{dayLabel}</Badge>
         </CardHeader>
-        <CardContent>
-          {todayClasses.length === 0 ? (
-            <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
-              <Clock className="size-4" />
-              No classes scheduled today.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {todayClasses.map((batch) => (
-                <li key={batch.id}>
-                  <Link
-                    to="/mentor/batches"
-                    className="flex items-center gap-3 rounded-md border border-border bg-muted/30 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-muted/60"
-                  >
-                    <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-sm font-bold text-primary">
-                      <Clock className="size-3.5" />
-                      {batch.classTime || "Not set"}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {batch.name}{" "}
-                        <span className="ml-1 text-xs font-bold  text-primary">
-                          {batch.code}
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            <ClassSlotCard
+              label="Current class"
+              slot={currentBatch}
+              empty="No class running today."
+            />
+            <ClassSlotCard
+              label="Next class"
+              slot={nextBatch}
+              empty="No upcoming class scheduled."
+            />
+          </div>
+          {todayClasses.length > 0 ? (
+            <div className="space-y-2">
+              <p className="label-micro text-muted-foreground">Today&apos;s schedule</p>
+              <ul className="space-y-2">
+                {todayClasses.map((slot) => (
+                  <li key={slot.batchId}>
+                    <Link
+                      to="/mentor/batches"
+                      className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:border-primary/40"
+                    >
+                      <span className="flex shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm font-semibold">
+                        <Clock className="size-3.5" />
+                        {slot.timeLabel}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">
+                          {slot.batchName}{" "}
+                          <span className="text-xs font-normal text-muted-foreground">
+                            ({slot.batchCode})
+                          </span>
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {slot.courseTitle}
                         </span>
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {batch.course.title}
-                      </span>
-                    </span>
-                    <Badge variant="outline" className="shrink-0 rounded-full">
-                      {batch._count.students} student{batch._count.students === 1 ? "" : "s"}
-                    </Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+                      <Badge variant="outline" className="shrink-0 rounded-full">
+                        {slot.studentCount} student{slot.studentCount === 1 ? "" : "s"}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

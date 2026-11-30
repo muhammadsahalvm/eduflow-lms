@@ -1,5 +1,6 @@
 import { prisma } from '../config/prisma';
 import { startOfDay, endOfDay } from '../utils/pagination';
+import { scheduleForBatch, scheduleForBatches } from '../utils/schedule';
 
 const lastNDays = (n: number) => {
   const dates: string[] = [];
@@ -123,7 +124,10 @@ export const mentorDashboard = async (mentorId: string) => {
       prisma.batch.findMany({
         where: { mentorId },
         include: {
-          course: { select: { id: true, title: true, color: true } },
+          course: { select: { id: true, title: true, code: true, color: true } },
+          mentor: {
+            select: { user: { select: { firstName: true, lastName: true } } },
+          },
           _count: { select: { students: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -193,13 +197,26 @@ export const mentorDashboard = async (mentorId: string) => {
     assignments,
     announcements,
     progressData,
+    ...scheduleForBatches(batches, new Date()),
   };
 };
 
 export const studentDashboard = async (studentId: string, userId: string) => {
   const student = await prisma.student.findUnique({
     where: { id: studentId },
-    include: { batch: { include: { course: true } } },
+    include: {
+      batch: {
+        include: {
+          course: true,
+          mentor: {
+            select: {
+              user: { select: { firstName: true, lastName: true } },
+            },
+          },
+          _count: { select: { students: true } },
+        },
+      },
+    },
   });
   if (!student) throw new Error('Student not found');
 
@@ -307,5 +324,6 @@ export const studentDashboard = async (studentId: string, userId: string) => {
     recentNotices,
     latestMarks: latestSubmissions,
     courseProgress,
+    ...scheduleForBatch(student.batch, new Date()),
   };
 };

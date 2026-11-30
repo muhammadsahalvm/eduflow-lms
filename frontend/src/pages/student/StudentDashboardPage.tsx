@@ -1,5 +1,6 @@
-import { CalendarCheck, GraduationCap, TrendingUp } from "lucide-react"
+import { CalendarCheck, CalendarDays, GraduationCap, TrendingUp } from "lucide-react"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { ClassSlotCard } from "@/components/shared/ClassSlotCard"
 import { StatCard } from "@/components/shared/StatCard"
 import { PageLoader } from "@/components/shared/PageLoader"
 import { ErrorState } from "@/components/shared/ErrorState"
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { useApi } from "@/hooks/useApi"
 import { formatDate, timeAgo } from "@/lib/format"
+import type { ClassSlot } from "@/lib/types"
 
 interface StudentUpcomingAssignment {
   id: string
@@ -38,6 +40,8 @@ interface StudentDashboardData {
   recentNotices: StudentNotice[]
   latestMarks: { id: string; marks: number; assignment: { title: string; maxMarks: number } }[]
   courseProgress: { courseId: string; title: string; color: string | null; progressPercent: number }[]
+  currentBatch: ClassSlot | null
+  nextBatch: ClassSlot | null
 }
 
 const todayLabel = (status: string | null) => {
@@ -68,7 +72,16 @@ export function StudentDashboardPage() {
     )
   }
 
-  const { batch, stats, upcomingAssignments, recentNotices, latestMarks, courseProgress } = data
+  const {
+    batch,
+    stats,
+    upcomingAssignments,
+    recentNotices,
+    latestMarks,
+    courseProgress,
+    currentBatch,
+    nextBatch,
+  } = data
   const leadCourse = courseProgress[0]
   const leadAssignment = upcomingAssignments[0]
   const noActivity = recentNotices.length === 0 && latestMarks.length === 0
@@ -106,6 +119,29 @@ export function StudentDashboardPage() {
           to="/student/assignments"
         />
       </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <CalendarDays className="size-4 text-primary" />
+            Classes
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 md:grid-cols-2">
+            <ClassSlotCard
+              label="Today's class"
+              slot={currentBatch}
+              empty="No class scheduled today."
+            />
+            <ClassSlotCard
+              label="Next class"
+              slot={nextBatch}
+              empty="No upcoming class scheduled."
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-4">

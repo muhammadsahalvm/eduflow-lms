@@ -1,0 +1,12 @@
+node_modules
+.git
+.env
+.env.*
+*.log
+coverage
+backend/dist
+backend/uploads
+frontend/.vite
+mobile/.dart_tool
+mobile/build/web/
+/public

@@ -1,7 +1,12 @@
 node_modules/
 dist/
 build/
+!mobile/build/
+mobile/build/*
+!mobile/build/web-prod/
+!mobile/build/web-prod/**
 coverage/
+/public/
 .env
 .env.local
 *.log
@@ -13,3 +18,9 @@ frontend/.vite/
 *.tsbuildinfo
 
 backend/uploads/
+.vercel
+.env*
+
+# iOS signing secrets used by Codemagic
+ios_distribution_private_key*.pem
+*.p8

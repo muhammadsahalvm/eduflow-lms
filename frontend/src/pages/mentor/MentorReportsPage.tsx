@@ -35,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { StudentLessonsDialog } from "@/components/mentor/StudentLessonsDialog"
 import { fullName, getInitials, formatDate, formatDateTime } from "@/lib/format"
 
 interface ReportBatch {
@@ -79,6 +80,11 @@ export function MentorReportsPage() {
   const [query, setQuery] = useState("")
   const [batchId, setBatchId] = useState("all")
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [lessonTarget, setLessonTarget] = useState<{
+    studentId: string
+    batchId: string
+    name: string
+  } | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -206,7 +212,7 @@ export function MentorReportsPage() {
                   Course Progress
                 </TableHead>
                 <TableHead className="text-right text-xs font-bold text-muted-foreground">
-                  Report
+                  Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -268,9 +274,27 @@ export function MentorReportsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" onClick={() => setDetailId(student.id)}>
-                      View report
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!student.batch?.id}
+                        title={student.batch?.id ? undefined : "Assign a batch first"}
+                        onClick={() => {
+                          if (!student.batch?.id) return
+                          setLessonTarget({
+                            studentId: student.id,
+                            batchId: student.batch.id,
+                            name: fullName(student.user.firstName, student.user.lastName),
+                          })
+                        }}
+                      >
+                        Lessons
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setDetailId(student.id)}>
+                        View report
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -285,6 +309,12 @@ export function MentorReportsPage() {
       )}
 
       <StudentReportDialog studentId={detailId} onClose={() => setDetailId(null)} />
+      <StudentLessonsDialog
+        studentId={lessonTarget?.studentId ?? null}
+        batchId={lessonTarget?.batchId ?? null}
+        studentName={lessonTarget?.name ?? null}
+        onClose={() => setLessonTarget(null)}
+      />
     </div>
   )
 }

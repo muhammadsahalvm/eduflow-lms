@@ -111,50 +111,6 @@ export const getCourse = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-export const updateLessonProgress = asyncHandler(async (req: Request, res: Response) => {
-  const studentId = requireStudentId(req);
-  const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId } });
-  if (!lesson) throw ApiError.notFound('Lesson not found.');
-
-  const enrollment = await prisma.courseEnrollment.findFirst({
-    where: {
-      studentId,
-      courseId: lesson.moduleId
-        ? (await prisma.module.findUniqueOrThrow({ where: { id: lesson.moduleId } })).courseId
-        : '',
-    },
-  });
-  if (!enrollment) throw ApiError.forbidden('You are not enrolled in this course.');
-
-  const completed = req.body.completed ?? true;
-  const progressPercent = req.body.progressPercent ?? (completed ? 100 : 0);
-
-  const existing = await prisma.lessonProgress.findFirst({
-    where: { lessonId: lesson.id, studentId },
-  });
-
-  const result = existing
-    ? await prisma.lessonProgress.update({
-        where: { id: existing.id },
-        data: {
-          completed,
-          progressPercent,
-          completedAt: completed ? new Date() : null,
-        },
-      })
-    : await prisma.lessonProgress.create({
-        data: {
-          lessonId: lesson.id,
-          studentId,
-          completed,
-          progressPercent,
-          completedAt: completed ? new Date() : null,
-        },
-      });
-
-  res.json({ success: true, data: result });
-});
-
 // ---------------- Attendance ----------------
 export const getAttendance = asyncHandler(async (req: Request, res: Response) => {
   const studentId = requireStudentId(req);

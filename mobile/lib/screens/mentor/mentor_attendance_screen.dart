@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
+import '../../core/feedback.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
@@ -34,36 +35,39 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
   }
 
   Future<void> _loadBatches() async {
-    setState(() => _batchesFuture = widget.repo.batches());
+    if (!mounted) return;
+    final future = widget.repo.batches();
+    setState(() => _batchesFuture = future);
     try {
-      final batches = await _batchesFuture!;
-      if (mounted && batches.isNotEmpty) {
-        setState(() => _batchId = batches.first.id);
-        await _loadSheet();
-      }
+      final batches = await future;
+      if (!mounted) return;
+      if (batches.isEmpty) return;
+      setState(() => _batchId = batches.first.id);
+      await _loadSheet();
     } on Object {
       // Error is shown by the FutureBuilder.
     }
   }
 
   Future<void> _loadSheet() async {
-    if (_batchId == null) return;
+    final batchId = _batchId;
+    if (batchId == null || !mounted) return;
     final date = DateFormat('yyyy-MM-dd').format(_date);
+    final future = widget.repo.attendanceSheet(batchId, date);
     setState(() {
       _error = null;
       _statuses = {};
-      _sheetFuture = widget.repo.attendanceSheet(_batchId!, date);
+      _sheetFuture = future;
     });
     try {
-      final sheet = await _sheetFuture!;
-      if (mounted) {
-        setState(() {
-          _statuses = {
-            for (final student in sheet.students)
-              student.id: student.status ?? 'PRESENT',
-          };
-        });
-      }
+      final sheet = await future;
+      if (!mounted) return;
+      setState(() {
+        _statuses = {
+          for (final student in sheet.students)
+            student.id: student.status ?? 'PRESENT',
+        };
+      });
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
@@ -76,28 +80,42 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
       firstDate: DateTime(DateTime.now().year - 1),
       lastDate: DateTime(DateTime.now().year + 1),
     );
+    if (!mounted) return;
     if (picked != null) {
       setState(() => _date = picked);
       await _loadSheet();
     }
   }
 
+  void _markAllPresent() {
+    if (_statuses.isEmpty) {
+      AppFeedback.info(context, 'Load students before marking attendance.');
+      return;
+    }
+    setState(() {
+      _statuses = _statuses.map((key, value) => MapEntry(key, 'PRESENT'));
+    });
+  }
+
   Future<void> _save() async {
-    if (_batchId == null || _statuses.isEmpty) return;
+    if (_saving) return;
+    final batchId = _batchId;
+    if (batchId == null || _statuses.isEmpty) {
+      if (mounted) {
+        AppFeedback.info(context, 'Load students before saving attendance.');
+      }
+      return;
+    }
+    final statuses = Map<String, String>.from(_statuses);
+    final date = DateFormat('yyyy-MM-dd').format(_date);
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      await widget.repo.markAttendance(
-        _batchId!,
-        DateFormat('yyyy-MM-dd').format(_date),
-        _statuses,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Attendance saved.')));
-      }
+      await widget.repo.markAttendance(batchId, date, statuses);
+      if (!mounted) return;
+      AppFeedback.success(context, 'Attendance saved.');
       await _loadSheet();
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -112,14 +130,11 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Mark attendance',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
+          const Text('Mark attendance', style: AppTextStyles.heading),
+          const SizedBox(height: AppSpacing.xs),
           const Text(
             'Choose a batch and date, then set each student’s status.',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
+            style: AppTextStyles.caption,
           ),
           const SizedBox(height: 16),
           FutureBuilder<List<BatchRow>>(
@@ -165,16 +180,9 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Students',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
+              const Text('Students', style: AppTextStyles.section),
               TextButton(
-                onPressed: () => setState(() {
-                  _statuses = _statuses.map(
-                    (key, value) => MapEntry(key, 'PRESENT'),
-                  );
-                }),
+                onPressed: _markAllPresent,
                 child: const Text('Mark all present'),
               ),
             ],
@@ -221,25 +229,21 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
                                       children: [
                                         Text(
                                           student.name,
-                                          style: const TextStyle(
-                                            fontSize: 13,
+                                          style: AppTextStyles.body.copyWith(
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                         Text(
                                           student.admissionNumber,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.muted,
-                                          ),
+                                          style: AppTextStyles.caption,
                                         ),
                                       ],
                                     ),
                                   ),
                                   DropdownButton<String>(
                                     value: _statuses[student.id] ?? 'PRESENT',
-                                    style: const TextStyle(
-                                      fontSize: 12,
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.ink,
                                       fontWeight: FontWeight.w600,
                                     ),
                                     onChanged: (value) {
@@ -272,7 +276,7 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 _error!,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12),
+                style: AppTextStyles.caption.copyWith(color: AppColors.danger),
               ),
             ),
           const SizedBox(height: 12),

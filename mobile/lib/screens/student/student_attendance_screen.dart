@@ -17,7 +17,9 @@ class StudentAttendanceScreen extends StatefulWidget {
 }
 
 class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
+  static const _pageSize = 6;
   Future<AttendanceHistory>? _future;
+  int _visible = _pageSize;
 
   @override
   void initState() {
@@ -25,7 +27,10 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = widget.repo.attendance());
+  void _reload() => setState(() {
+    _future = widget.repo.attendance();
+    _visible = _pageSize;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,132 +38,142 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingView();
+          return const LoadingView(message: 'Loading attendance…');
         }
         if (snapshot.hasError) {
-          return ErrorView('${snapshot.error}', onRetry: _reload);
+          return ErrorView(snapshot.error, onRetry: _reload);
         }
         final history = snapshot.data!;
+        final records = history.records.take(_visible).toList();
         return ScreenPadding(
           child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
               children: [
+                PageHero(
+                  eyebrow: 'Student progress',
+                  title: 'Attendance',
+                  subtitle: '${history.total} classes recorded',
+                ),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Attendance overview',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
                               '${history.percent}%',
-                              style: const TextStyle(
-                                fontSize: 42,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryDark,
-                                height: 1,
+                              style: AppTextStyles.heading.copyWith(
+                                fontSize: 38,
                               ),
                             ),
                             const SizedBox(width: 8),
                             const Padding(
-                              padding: EdgeInsets.only(bottom: 6),
+                              padding: EdgeInsets.only(bottom: 8),
                               child: Text(
                                 'attendance rate',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
-                                ),
+                                style: AppTextStyles.caption,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpacing.md),
                         ProgressLine(history.percent, height: 10),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpacing.lg),
                         Row(
                           children: [
                             _Count(
                               '${history.summary['PRESENT'] ?? 0}',
                               'present',
-                              AppColors.success,
-                              AppColors.successTint,
+                              AppColors.positive,
                             ),
                             _Count(
                               '${history.summary['LATE'] ?? 0}',
                               'late',
-                              AppColors.warning,
-                              AppColors.warningTint,
+                              AppColors.ink2,
                             ),
                             _Count(
                               '${history.summary['ABSENT'] ?? 0}',
                               'absent',
-                              AppColors.danger,
-                              AppColors.dangerTint,
+                              AppColors.negative,
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '${history.total} classes recorded',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.muted,
-                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
                 SectionHeader('History'),
-                if (history.records.isEmpty)
-                  const EmptyView(
-                    'No attendance records',
-                    icon: Icons.calendar_month_outlined,
-                  )
-                else
-                  Card(
-                    child: Column(
-                      children: history.records
-                          .map(
-                            (record) => ListTile(
-                              leading: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.infoTint,
-                                  borderRadius: BorderRadius.circular(10),
+                Card(
+                  child: history.records.isEmpty
+                      ? const EmptyView(
+                          'No attendance records',
+                          message:
+                              'Records will appear after your first class.',
+                          icon: Icons.calendar_month_outlined,
+                          compact: true,
+                        )
+                      : Column(
+                          children: [
+                            for (var i = 0; i < records.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                leading: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
+                                  child: const Icon(
+                                    Icons.event_available_outlined,
+                                    color: AppColors.ink2,
+                                    size: 18,
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.event_available_outlined,
-                                  color: AppColors.primary,
-                                  size: 18,
+                                title: Text(
+                                  Fmt.date(records[i].date),
+                                  style: AppTextStyles.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
+                                subtitle: records[i].remarks == null
+                                    ? null
+                                    : Text(records[i].remarks!),
+                                trailing: StatusChip.status(records[i].status),
                               ),
-                              title: Text(
-                                Fmt.date(record.date),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: record.remarks == null
-                                  ? null
-                                  : Text(record.remarks!),
-                              trailing: StatusChip.status(record.status),
-                            ),
-                          )
-                          .toList(),
+                            ],
+                          ],
+                        ),
+                ),
+                if (history.records.length > _pageSize)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() {
+                        _visible = _visible >= history.records.length
+                            ? _pageSize
+                            : (_visible + _pageSize).clamp(
+                                _pageSize,
+                                history.records.length,
+                              );
+                      }),
+                      icon: Icon(
+                        _visible >= history.records.length
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                      ),
+                      label: Text(
+                        _visible >= history.records.length
+                            ? 'Show less'
+                            : 'View more',
+                      ),
                     ),
                   ),
               ],
@@ -171,36 +186,26 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
 }
 
 class _Count extends StatelessWidget {
-  const _Count(this.value, this.label, this.color, this.tint);
+  const _Count(this.value, this.label, this.color);
 
   final String value;
   final String label;
   final Color color;
-  final Color tint;
 
   @override
   Widget build(BuildContext context) => Expanded(
     child: Container(
       margin: EdgeInsets.only(right: label == 'absent' ? 0 : 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, color: AppColors.muted),
-          ),
+          Text(value, style: AppTextStyles.section.copyWith(color: color)),
+          Text(label, style: AppTextStyles.caption),
         ],
       ),
     ),

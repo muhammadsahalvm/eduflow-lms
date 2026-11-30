@@ -39,6 +39,13 @@ export const batchList = async (query: Record<string, unknown>) => {
   return { data: batches, meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 } };
 };
 
+const toDate = (value: unknown) => {
+  if (value === null || value === undefined || value === '') return null;
+  const date = new Date(value as string);
+  if (Number.isNaN(date.getTime())) throw ApiError.badRequest('Enter a valid date.');
+  return date;
+};
+
 const generateBatchCode = async (course: { code: string }) => {
   const prefix = (course.code || 'BATCH')
     .replace(/[^a-zA-Z0-9]/g, '')
@@ -76,8 +83,8 @@ export const createBatch = async (input: Record<string, unknown>) => {
       code,
       courseId: input.courseId as string,
       mentorId: (input.mentorId as string) ?? null,
-      startDate: input.startDate ? new Date(input.startDate as string) : undefined,
-      endDate: input.endDate ? new Date(input.endDate as string) : undefined,
+      startDate: toDate(input.startDate) ?? undefined,
+      endDate: toDate(input.endDate) ?? undefined,
       capacity: (input.capacity as number) ?? 30,
       status: (input.status as string) ?? 'ACTIVE',
       description: (input.description as string) ?? undefined,
@@ -147,6 +154,32 @@ export const updateBatch = async (batchId: string, input: Record<string, unknown
     if (!course) throw ApiError.notFound('Course not found.');
   }
 
+  if (input.mentorId) {
+    const mentor = await prisma.mentor.findUnique({ where: { id: input.mentorId as string } });
+    if (!mentor) throw ApiError.notFound('Mentor not found.');
+  }
+
+  if (input.code && input.code !== batch.code) {
+    const existing = await prisma.batch.findUnique({ where: { code: input.code as string } });
+    if (existing) throw ApiError.conflict('A batch with this code already exists.');
+  }
+
+  const startDate = Object.prototype.hasOwnProperty.call(input, 'startDate')
+    ? toDate(input.startDate)
+    : batch.startDate;
+  const endDate = Object.prototype.hasOwnProperty.call(input, 'endDate')
+    ? toDate(input.endDate)
+    : batch.endDate;
+  if (startDate && endDate && startDate > endDate) {
+    throw ApiError.badRequest('End date must be after the start date.');
+  }
+
+  const capacity = (input.capacity as number | undefined) ?? batch.capacity;
+  const currentStudents = await prisma.student.count({ where: { batchId } });
+  if (currentStudents > capacity) {
+    throw ApiError.badRequest('Capacity cannot be lower than the number of students in this batch.');
+  }
+
   return prisma.batch.update({
     where: { id: batchId },
     data: {
@@ -154,15 +187,15 @@ export const updateBatch = async (batchId: string, input: Record<string, unknown
       code: input.code as string | undefined,
       courseId: input.courseId as string | undefined,
       mentorId: input.mentorId !== undefined ? ((input.mentorId as string) ?? null) : undefined,
-      startDate: input.startDate ? new Date(input.startDate as string) : undefined,
-      endDate: input.endDate ? new Date(input.endDate as string) : undefined,
-      capacity: input.capacity as number | undefined,
+      startDate,
+      endDate,
+      capacity,
       status: input.status as string | undefined,
       description: input.description as string | undefined,
       classDays: Array.isArray(input.classDays)
         ? [...new Set((input.classDays as unknown[]).map(Number))].sort()
         : undefined,
-      classTime: input.classTime !== undefined ? (input.classTime as string) || null : undefined,
+      classTime: input.classTime !== undefined ? ((input.classTime as string) || null) : undefined,
     },
     include: { course: true, mentor: { include: { user: true } } },
   });
@@ -202,20 +235,40 @@ export const assignStudentsToBatch = async (batchId: string, studentIds: string[
   });
   if (!batch) throw ApiError.notFound('Batch not found.');
 
-  if (batch._count.students + studentIds.length > batch.capacity) {
+  const ids = [...new Set(studentIds)];
+  const students = await prisma.student.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, batchId: true },
+  });
+  if (students.length !== ids.length) {
+    throw ApiError.badRequest('One or more students were not found.');
+  }
+
+  const existingIds = new Set(
+    students.filter((student) => student.batchId === batchId).map((student) => student.id)
+  );
+  const newStudentIds = ids.filter((id) => !existingIds.has(id));
+  if (batch._count.students + newStudentIds.length > batch.capacity) {
     throw ApiError.badRequest('This batch has reached its capacity.');
   }
 
-  await prisma.student.updateMany({
-    where: { id: { in: studentIds } },
-    data: { batchId },
-  });
-
-  for (const studentId of studentIds) {
-    const existing = await prisma.courseEnrollment.findFirst({
-      where: { studentId, courseId: batch.courseId },
+  if (newStudentIds.length > 0) {
+    await prisma.student.updateMany({
+      where: { id: { in: newStudentIds } },
+      data: { batchId },
     });
-    if (!existing) {
+  }
+
+  for (const studentId of newStudentIds) {
+    const existing = await prisma.courseEnrollment.findFirst({
+      where: { studentId },
+    });
+    if (existing) {
+      await prisma.courseEnrollment.update({
+        where: { id: existing.id },
+        data: { courseId: batch.courseId, batchId },
+      });
+    } else {
       await prisma.courseEnrollment.create({
         data: { studentId, courseId: batch.courseId, batchId },
       });
@@ -231,6 +284,10 @@ export const removeStudentFromBatch = async (batchId: string, studentId: string)
 
   await prisma.student.update({
     where: { id: studentId },
+    data: { batchId: null },
+  });
+  await prisma.courseEnrollment.updateMany({
+    where: { studentId, batchId },
     data: { batchId: null },
   });
 

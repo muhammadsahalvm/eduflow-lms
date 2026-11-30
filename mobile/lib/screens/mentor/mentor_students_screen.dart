@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../core/format.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
 import '../../repos/mentor_repository.dart';
+import 'mentor_student_detail_screen.dart';
 
 class MentorStudentsScreen extends StatefulWidget {
   const MentorStudentsScreen({super.key, required this.repo});
@@ -33,25 +34,30 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          PageHero(
+            eyebrow: 'Mentor workspace',
+            title: 'Students',
+            subtitle: 'Search your batches, then open only what you need.',
+          ),
           TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              hintText: 'Search students',
+              hintText: 'Search name, email or admission number',
               prefixIcon: Icon(Icons.search),
               isDense: true,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           Expanded(
             child: FutureBuilder<MentorReport>(
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LoadingView();
+                  return const LoadingView(message: 'Loading students…');
                 }
                 if (snapshot.hasError) {
-                  return ErrorView('${snapshot.error}', onRetry: _reload);
+                  return ErrorView(snapshot.error, onRetry: _reload);
                 }
                 final query = _search.text.trim().toLowerCase();
                 final students = snapshot.data!.students
@@ -65,8 +71,10 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
                     .toList();
                 if (students.isEmpty) {
                   return EmptyView(
-                    'No students found',
-                    message: 'Students assigned to your batches appear here.',
+                    query.isEmpty ? 'No students found' : 'No matches',
+                    message: query.isEmpty
+                        ? 'Students assigned to your batches appear here.'
+                        : 'Try a different name, email or admission number.',
                     icon: Icons.school_outlined,
                   );
                 }
@@ -79,17 +87,17 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
                       final student = students[index];
                       return Card(
                         child: ListTile(
-                          onTap: () => _openDetail(student),
+                          onTap: () => _openSummary(student),
                           leading: Avatar(student.name),
                           title: Text(
                             student.name,
-                            style: const TextStyle(
+                            style: AppTextStyles.body.copyWith(
                               fontWeight: FontWeight.w600,
-                              fontSize: 14,
                             ),
                           ),
                           subtitle: Text(
-                            '${student.batchName ?? 'No batch'}, ${student.admissionNumber}',
+                            '${student.batchName ?? 'No batch'}, '
+                            '${student.admissionNumber}',
                           ),
                           trailing: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -97,18 +105,13 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
                             children: [
                               Text(
                                 '${student.stats.attendancePercent}%',
-                                style: const TextStyle(
+                                style: AppTextStyles.body.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 15,
-                                  color: AppColors.primaryDark,
                                 ),
                               ),
                               const Text(
                                 'attendance',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.muted,
-                                ),
+                                style: AppTextStyles.caption,
                               ),
                             ],
                           ),
@@ -125,308 +128,122 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
     );
   }
 
-  Future<void> _openDetail(MentorStudent student) async {
-    await showDialog(
+  Future<void> _openSummary(MentorStudent student) async {
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (_) => _MentorStudentDialog(repo: widget.repo, student: student),
-    );
-  }
-}
-
-class _MentorStudentDialog extends StatefulWidget {
-  const _MentorStudentDialog({required this.repo, required this.student});
-
-  final MentorRepository repo;
-  final MentorStudent student;
-
-  @override
-  State<_MentorStudentDialog> createState() => _MentorStudentDialogState();
-}
-
-class _MentorStudentDialogState extends State<_MentorStudentDialog> {
-  Future<StudentDetail>? _detail;
-  Future<AttendanceHistory>? _attendance;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _detail = widget.repo.student(widget.student.id);
-    _attendance = widget.repo.studentAttendance(widget.student.id);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
-              child: Row(
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+        side: BorderSide(color: AppColors.line),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: AppColors.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
                 children: [
-                  Avatar(widget.student.name),
-                  const SizedBox(width: 12),
+                  Avatar(student.name),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.student.name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          student.name,
+                          style: AppTextStyles.section.copyWith(fontSize: 17),
                         ),
-                        Text(
-                          widget.student.email,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.muted,
-                          ),
-                        ),
+                        Text(student.email, style: AppTextStyles.caption),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
                   ),
                 ],
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        Chip(label: Text(widget.student.admissionNumber)),
-                        Chip(
-                          label: Text(widget.student.batchName ?? 'No batch'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Metric(
-                            '${widget.student.stats.courseProgress}%',
-                            'course progress',
-                          ),
-                        ),
-                        Expanded(
-                          child: _Metric(
-                            '${widget.student.stats.attendancePercent}%',
-                            'attendance',
-                          ),
-                        ),
-                        Expanded(
-                          child: _Metric(
-                            '${widget.student.stats.averageMarks}',
-                            'avg marks',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Full profile',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FutureBuilder<StudentDetail>(
-                      future: _detail,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: LinearProgressIndicator(),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return Text(
-                            '${snapshot.error}',
-                            style: const TextStyle(
-                              color: AppColors.danger,
-                              fontSize: 12,
-                            ),
-                          );
-                        }
-                        final detail = snapshot.data!;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            InfoRow('Course', detail.courseTitle),
-                            InfoRow('Phone', detail.phone),
-                            InfoRow('Parent', detail.parentName),
-                            InfoRow('Parent phone', detail.parentPhone),
-                            InfoRow('Emergency', detail.emergencyContact),
-                            InfoRow(
-                              'Assignments',
-                              '${detail.stats.assignmentsSubmitted} submitted',
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Recent submissions',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                            if (detail.submissions.isEmpty)
-                              const Text(
-                                'No submissions yet.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                            ...detail.submissions
-                                .take(5)
-                                .map(
-                                  (submission) => ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      submission.assignmentTitle ??
-                                          'Assignment',
-                                    ),
-                                    subtitle: Text(
-                                      Fmt.date(submission.submittedAt),
-                                    ),
-                                    trailing: Text(
-                                      submission.marks == null
-                                          ? 'Not graded'
-                                          : '${submission.marks}/${submission.maxMarks ?? 100}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Attendance history',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FutureBuilder<AttendanceHistory>(
-                      future: _attendance,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: LinearProgressIndicator(),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return Text(
-                            '${snapshot.error}',
-                            style: const TextStyle(
-                              color: AppColors.danger,
-                              fontSize: 12,
-                            ),
-                          );
-                        }
-                        final history = snapshot.data!;
-                        return Column(
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  '${history.percent}% overall',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${history.total} records',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            ProgressLine(history.percent),
-                            ...history.records
-                                .take(8)
-                                .map(
-                                  (record) => ListTile(
-                                    dense: true,
-                                    title: Text(Fmt.date(record.date)),
-                                    trailing: StatusChip.status(record.status),
-                                  ),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
-                    if (_error != null)
-                      Text(
-                        _error!,
-                        style: const TextStyle(color: AppColors.danger),
-                      ),
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  _MiniMetric(
+                    '${student.stats.attendancePercent}%',
+                    'attendance',
+                  ),
+                  _MiniMetric('${student.stats.courseProgress}%', 'progress'),
+                  _MiniMetric('${student.stats.averageMarks}', 'avg marks'),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _openDetail(student, 3);
+                },
+                icon: const Icon(Icons.checklist_outlined),
+                label: const Text('Manage lessons'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _openDetail(student, 1);
+                },
+                icon: const Icon(Icons.person_outline),
+                label: const Text('View full profile'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDetail(MentorStudent student, int tab) async {
+    await Navigator.of(context).push(
+      AppPageRoute(
+        child: MentorStudentDetailScreen(
+          repo: widget.repo,
+          student: student,
+          initialTab: tab,
         ),
       ),
     );
   }
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric(this.value, this.label);
+class _MiniMetric extends StatelessWidget {
+  const _MiniMetric(this.value, this.label);
 
   final String value;
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primaryDark,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: AppColors.muted),
-        ),
-      ],
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      margin: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: AppTextStyles.section),
+          Text(label, style: AppTextStyles.caption),
+        ],
+      ),
     ),
   );
 }

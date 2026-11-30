@@ -52,7 +52,7 @@ export const studentStatusSchema = z.object({
 });
 
 export const assignBatchSchema = z.object({
-  batchId: z.string().min(1, 'Batch is required'),
+  batchId: z.string().min(1, 'Batch is required').nullable(),
 });
 
 export const resetPasswordSchema = z.object({
@@ -84,21 +84,56 @@ export const updateMentorSchema = z.object({
 });
 
 // ---------------- Batch ----------------
-export const createBatchSchema = z.object({
+const dateField = z.preprocess(
+  (value) => (value === '' ? null : value),
+  z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Enter a valid date')
+    .nullable()
+    .optional()
+);
+
+const classTimeField = z.preprocess(
+  (value) => (value === '' ? null : value),
+  z
+    .string()
+    .trim()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a 24-hour time such as 09:30')
+    .nullable()
+    .optional()
+);
+
+const batchFields = z.object({
   name: z.string().trim().min(1, 'Batch name is required'),
   code: z.string().trim().optional(),
   courseId: z.string().min(1, 'Course is required'),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  capacity: z.coerce.number().int().min(1).default(30),
+  startDate: dateField,
+  endDate: dateField,
+  capacity: z.coerce.number().int().min(1).max(500).default(30),
   status: z.enum([BATCH_STATUS.ACTIVE, BATCH_STATUS.COMPLETED, BATCH_STATUS.ARCHIVED]).optional(),
   description: z.string().optional(),
-  mentorId: z.string().optional(),
-  classDays: z.array(z.coerce.number().int().min(0).max(6)).optional(),
-  classTime: z.string().trim().optional(),
+  mentorId: z.string().nullable().optional(),
+  classDays: z
+    .array(z.coerce.number().int().min(0).max(6))
+    .transform((days) => [...new Set(days)].sort((a, b) => a - b))
+    .optional(),
+  classTime: classTimeField,
 });
 
-export const updateBatchSchema = createBatchSchema.partial();
+const validDateRange = (data: {
+  startDate?: string | null;
+  endDate?: string | null;
+}) => !data.startDate || !data.endDate || new Date(data.startDate) <= new Date(data.endDate);
+
+export const createBatchSchema = batchFields.refine(validDateRange, {
+  message: 'End date must be after the start date',
+  path: ['endDate'],
+});
+
+export const updateBatchSchema = batchFields.partial().refine(validDateRange, {
+  message: 'End date must be after the start date',
+  path: ['endDate'],
+});
 
 export const assignMentorSchema = z.object({
   mentorId: z.string().nullable().optional(),

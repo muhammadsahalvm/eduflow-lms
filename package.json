@@ -2,6 +2,7 @@
   "name": "eduflow-lms",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "EduFlow LMS - A modern Learning Management System",
   "workspaces": [
     "backend",
@@ -14,6 +15,7 @@
     "build": "npm run build -w backend && npm run build -w frontend",
     "build:backend": "npm run build -w backend",
     "build:frontend": "npm run build -w frontend",
+    "build:vercel": "npm run build && node scripts/prepare-vercel-public.mjs",
     "start": "npm run start -w backend",
     "postinstall": "npm run db:generate -w backend",
     "lint": "npm run lint -w backend && npm run typecheck -w frontend",

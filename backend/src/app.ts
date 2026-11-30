@@ -13,6 +13,7 @@ import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { apiLimiter } from './middleware/rateLimiter';
+import { UPLOAD_DIR } from './services/upload.service';
 import authRoutes from './routes/auth.routes';
 import healthRoutes from './routes/health.routes';
 import adminRoutes from './routes/admin.routes';
@@ -25,11 +26,40 @@ export const createApp = (): Express => {
 
   app.set('trust proxy', 1);
 
-  app.use(
-    helmet({
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-    })
-  );
+  const strictHelmet = helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  });
+
+  // Flutter web loads CanvasKit from gstatic and compiles WebAssembly, so its
+  // documents need a wider CSP than the React app. Keep the strict policy on
+  // every other route, including the API and React shell.
+  const flutterHelmet = helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        connectSrc: ["'self'", 'https://www.gstatic.com', 'https://fonts.gstatic.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        formAction: ["'self'"],
+        frameAncestors: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        scriptSrc: ["'self'", 'https://www.gstatic.com', "'unsafe-eval'"],
+        scriptSrcAttr: ["'none'"],
+        styleSrc: ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+        workerSrc: ["'self'", 'blob:'],
+      },
+    },
+  });
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/mobile/')) {
+      flutterHelmet(req, res, next);
+      return;
+    }
+    strictHelmet(req, res, next);
+  });
   app.use((req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
     if (origin) {
@@ -76,17 +106,19 @@ export const createApp = (): Express => {
   app.use('/api/student', studentRoutes);
   app.use('/api', commonRoutes);
 
-  // Local file fallback when Cloudinary is not configured
-  const uploadsDir = path.join(process.cwd(), 'uploads');
-  if (fs.existsSync(uploadsDir)) {
-    app.use('/uploads', express.static(uploadsDir));
+  // Local file fallback when Cloudinary is not configured. On Vercel this
+  // points at /tmp and is not persistent; configure Cloudinary for uploads.
+  if (fs.existsSync(UPLOAD_DIR)) {
+    app.use('/uploads', express.static(UPLOAD_DIR));
   }
 
   // Production: serve the built React app and fall back to index.html for
   // client-side routes (SPA). API/upload routes are excluded so unknown
   // endpoints still 404 as JSON via the notFound middleware.
   if (env.nodeEnv === 'production') {
-    const frontendDist = path.join(process.cwd(), '..', 'frontend', 'dist');
+    const frontendDist = process.env.VERCEL
+      ? path.join(process.cwd(), 'public')
+      : path.join(process.cwd(), '..', 'frontend', 'dist');
     if (fs.existsSync(frontendDist)) {
       app.use(express.static(frontendDist, { index: 'index.html' }));
       app.use((req: Request, res: Response, next: NextFunction) => {

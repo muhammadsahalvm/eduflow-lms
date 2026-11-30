@@ -47,6 +47,13 @@ export const getBatch = asyncHandler(async (req: Request, res: Response) => {
     where: { id: req.params.id },
     include: {
       course: { select: { id: true, title: true, code: true, color: true } },
+      mentor: {
+        include: {
+          user: {
+            select: { firstName: true, lastName: true, email: true },
+          },
+        },
+      },
       students: {
         include: {
           user: {
@@ -64,6 +71,100 @@ export const getBatch = asyncHandler(async (req: Request, res: Response) => {
     },
   });
   res.json({ success: true, data: batch });
+});
+
+// ---------------- Lesson progress ----------------
+export const listStudentLessons = asyncHandler(async (req: Request, res: Response) => {
+  const mentorId = requireMentorId(req);
+  const batch = await assertBatchAssigned(mentorId, req.params.batchId);
+  const student = await prisma.student.findFirst({
+    where: { id: req.params.studentId, batchId: batch.id },
+    include: { user: { select: { firstName: true, lastName: true, email: true } } },
+  });
+  if (!student) throw ApiError.notFound('This student is not in the batch.');
+
+  const modules = await prisma.module.findMany({
+    where: { courseId: batch.courseId },
+    orderBy: { order: 'asc' },
+    include: { lessons: { orderBy: { order: 'asc' } } },
+  });
+  const lessons = modules.flatMap((module) =>
+    module.lessons.map((lesson) => ({ ...lesson, moduleTitle: module.title }))
+  );
+  const progress = await prisma.lessonProgress.findMany({
+    where: { studentId: student.id, lessonId: { in: lessons.map((lesson) => lesson.id) } },
+  });
+  const progressMap = new Map(progress.map((item) => [item.lessonId, item]));
+
+  res.json({
+    success: true,
+    data: {
+      student: {
+        id: student.id,
+        admissionNumber: student.admissionNumber,
+        name: `${student.user.firstName} ${student.user.lastName}`.trim(),
+        email: student.user.email,
+      },
+      batch: { id: batch.id, name: batch.name, code: batch.code },
+      lessons: lessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        moduleTitle: lesson.moduleTitle,
+        duration: lesson.duration,
+        completed: progressMap.get(lesson.id)?.completed ?? false,
+        progressPercent: progressMap.get(lesson.id)?.progressPercent ?? 0,
+        completedAt: progressMap.get(lesson.id)?.completedAt ?? null,
+        markedByMentor: progressMap.get(lesson.id)?.mentorId === mentorId,
+      })),
+    },
+  });
+});
+
+export const updateStudentLessonProgress = asyncHandler(async (req: Request, res: Response) => {
+  const mentorId = requireMentorId(req);
+  const batch = await assertBatchAssigned(mentorId, req.params.batchId);
+  const student = await prisma.student.findFirst({
+    where: { id: req.params.studentId, batchId: batch.id },
+  });
+  if (!student) throw ApiError.notFound('This student is not in the batch.');
+
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: req.params.lessonId },
+    include: { module: true },
+  });
+  if (!lesson) throw ApiError.notFound('Lesson not found.');
+  if (lesson.module.courseId !== batch.courseId) {
+    throw ApiError.badRequest('This lesson does not belong to the batch course.');
+  }
+
+  const completed = req.body.completed ?? true;
+  const progressPercent = req.body.progressPercent ?? (completed ? 100 : 0);
+  const existing = await prisma.lessonProgress.findFirst({
+    where: { lessonId: lesson.id, studentId: student.id },
+  });
+
+  const result = existing
+    ? await prisma.lessonProgress.update({
+        where: { id: existing.id },
+        data: {
+          completed,
+          progressPercent,
+          completedAt: completed ? new Date() : null,
+          mentorId,
+        },
+      })
+    : await prisma.lessonProgress.create({
+        data: {
+          lessonId: lesson.id,
+          studentId: student.id,
+          mentorId,
+          completed,
+          progressPercent,
+          completedAt: completed ? new Date() : null,
+        },
+      });
+
+  res.json({ success: true, message: 'Lesson progress updated.', data: result });
 });
 
 // ---------------- Attendance ----------------
