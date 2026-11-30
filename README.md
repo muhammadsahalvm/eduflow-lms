@@ -224,6 +224,17 @@ git push -u origin main
   uploads are written to ephemeral storage and disappear on redeploy.
 - `npm run docker:up` starts a local MongoDB replica set (`rs0`) on
   `127.0.0.1:27017`; `npm run docker:down` stops it.
+- Dependabot (`.github/dependabot.yml`) opens grouped weekly npm updates and
+  monthly GitHub Actions/Docker updates.
+- Point load-balancer health checks at `/api/health/ready` (Render's
+  `render.yaml` already does). Use `/api/health/live` only for restart probes.
+- Remaining `npm audit` findings are tracked, not ignored:
+  - `zod` 3.x has a memory-exhaustion advisory fixed only in Zod 4. The upgrade
+    is deferred because `@hookform/resolvers` 3.x on the frontend requires Zod 3;
+    the affected validators only accept bounded payloads.
+  - `prisma` advisories come from the development-only Prisma CLI/@prisma/config
+    chain, which never runs inside the deployed API.
+  - `exceljs`/`uuid` are moderate and only used to generate report files.
 
 ## Demo video
 
