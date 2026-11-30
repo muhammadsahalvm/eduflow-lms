@@ -41,16 +41,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/mobile\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url, request }) =>
-              url.pathname.startsWith("/api/") && request.method === "GET",
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "api-cache",
-              expiration: { maxEntries: 100, maxAgeSeconds: 86400 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
+            // Do not cache API responses. They are authenticated and
+            // user-specific; a shared device could otherwise show one user's
+            // data to the next user from the service-worker cache.
             urlPattern: ({ url }) => url.pathname.startsWith("/uploads/"),
             handler: "CacheFirst",
             options: {

@@ -11,6 +11,8 @@ cloudinary.config({
 const isConfigured = (): boolean =>
   Boolean(env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret);
 
+export const isCloudinaryConfigured = isConfigured;
+
 export interface UploadedFile {
   url: string;
   publicId: string;

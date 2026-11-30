@@ -204,8 +204,26 @@ git push -u origin main
   config is needed.
 - Local file uploads are ephemeral on Render (no persistent disk). Configure
   **Cloudinary** env vars to persist uploads.
-- Secrets are only readable by Render; they never ship in the repo.
+- Secrets are only readable by Render; they never ship in the repo.
 
+
+## Production readiness
+
+- CI runs `npm run lint`, `npm test` and `npm run build` on every push and pull
+  request (`.github/workflows/ci.yml`).
+- The API refuses to start in production if `DATABASE_URL` is missing, either JWT
+  secret is shorter than 32 characters, a secret still contains a placeholder, or
+  both JWT secrets are identical.
+- Health probes:
+  - `GET /api/health/live` — process is serving HTTP (no database call).
+  - `GET /api/health/ready` — MongoDB is reachable; returns `503` when it is not.
+  - `GET /api/health` — backwards-compatible aggregate used by existing monitors.
+- Set `API_DOCS_ENABLED=false` to hide Swagger UI in production.
+- Set `CORS_ORIGINS` for custom domains. Same-origin requests work without it.
+- Configure `CLOUDINARY_*` for durable uploads. On Vercel and Render, local
+  uploads are written to ephemeral storage and disappear on redeploy.
+- `npm run docker:up` starts a local MongoDB replica set (`rs0`) on
+  `127.0.0.1:27017`; `npm run docker:down` stops it.
 
 ## Demo video
 

@@ -1,12 +1,4 @@
-const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const WEEKDAY_CODES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -70,9 +62,10 @@ const zonedParts = (date: Date): ZonedParts => {
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(date);
-  const values = Object.fromEntries(
-    parts.map((part) => [part.type, part.value]),
-  ) as Record<string, string>;
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value])) as Record<
+    string,
+    string
+  >;
   const weekday = WEEKDAY_CODES.indexOf(values.weekday ?? 'Sun');
   return {
     year: Number(values.year),
@@ -84,8 +77,7 @@ const zonedParts = (date: Date): ZonedParts => {
   };
 };
 
-const dateKey = (parts: ZonedParts) =>
-  `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
+const dateKey = (parts: ZonedParts) => `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
 
 const localTimeToUtc = (parts: ZonedParts, hour: number, minute: number) => {
   const utcGuess = Date.UTC(parts.year, parts.month - 1, parts.day, hour, minute);
@@ -95,7 +87,7 @@ const localTimeToUtc = (parts: ZonedParts, hour: number, minute: number) => {
     guessParts.month - 1,
     guessParts.day,
     guessParts.hour,
-    guessParts.minute,
+    guessParts.minute
   );
   return new Date(utcGuess - (guessAsUtc - utcGuess));
 };

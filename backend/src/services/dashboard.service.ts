@@ -158,7 +158,6 @@ export const mentorDashboard = async (mentorId: string) => {
       }),
     ]);
 
-  const batchIds = batches.map((b) => b.id);
   const totalStudents = batches.reduce((acc, b) => acc + b._count.students, 0);
 
   // Course progress across assigned batches.

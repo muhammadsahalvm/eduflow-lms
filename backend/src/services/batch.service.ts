@@ -177,7 +177,9 @@ export const updateBatch = async (batchId: string, input: Record<string, unknown
   const capacity = (input.capacity as number | undefined) ?? batch.capacity;
   const currentStudents = await prisma.student.count({ where: { batchId } });
   if (currentStudents > capacity) {
-    throw ApiError.badRequest('Capacity cannot be lower than the number of students in this batch.');
+    throw ApiError.badRequest(
+      'Capacity cannot be lower than the number of students in this batch.'
+    );
   }
 
   return prisma.batch.update({
@@ -195,7 +197,7 @@ export const updateBatch = async (batchId: string, input: Record<string, unknown
       classDays: Array.isArray(input.classDays)
         ? [...new Set((input.classDays as unknown[]).map(Number))].sort()
         : undefined,
-      classTime: input.classTime !== undefined ? ((input.classTime as string) || null) : undefined,
+      classTime: input.classTime !== undefined ? (input.classTime as string) || null : undefined,
     },
     include: { course: true, mentor: { include: { user: true } } },
   });

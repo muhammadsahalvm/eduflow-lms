@@ -24,6 +24,7 @@ import commonRoutes from './routes/common.routes';
 export const createApp = (): Express => {
   const app = express();
 
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
   const strictHelmet = helmet({
@@ -84,19 +85,37 @@ export const createApp = (): Express => {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(cookieParser());
-  app.use(morgan('dev'));
-  app.use(pinoHttp({ logger }));
+  // Morgan's human-readable log is useful in development, but production uses
+  // the structured pino request logger so logs stay machine-parseable.
+  if (!env.isProduction) {
+    app.use(morgan('dev'));
+  }
+  app.use(
+    pinoHttp({
+      logger,
+      // Do not emit a log line for every uptime probe.
+      autoLogging: {
+        ignore: (req) => {
+          const url = req.url ?? '';
+          return url.startsWith('/api/health');
+        },
+      },
+    })
+  );
 
   app.use('/api', apiLimiter);
 
-  // Swagger docs at /api/docs
-  app.use(
-    '/api/docs',
-    swaggerUi.serve,
-    swaggerUi.setup(swaggerSpec, {
-      customSiteTitle: 'EduFlow LMS API Docs',
-    })
-  );
+  // Swagger docs are useful for API consumers but should not be exposed by
+  // default in hardened deployments. Set API_DOCS_ENABLED=false to disable.
+  if (env.docsEnabled) {
+    app.use(
+      '/api/docs',
+      swaggerUi.serve,
+      swaggerUi.setup(swaggerSpec, {
+        customSiteTitle: 'EduFlow LMS API Docs',
+      })
+    );
+  }
 
   // Routes
   app.use('/api', healthRoutes);

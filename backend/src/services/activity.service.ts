@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { ACTIVITY_TYPE, type ActivityType } from '../constants/enums';
+import { type ActivityType } from '../constants/enums';
 
 interface LogActivityOptions {
   userId?: string;
@@ -23,7 +23,6 @@ export const logActivity = async (options: LogActivityOptions): Promise<void> =>
     });
   } catch (error) {
     // Activity logging must never break the main request.
-    // eslint-disable-next-line no-console
     console.error('Failed to log activity:', error);
   }
 };

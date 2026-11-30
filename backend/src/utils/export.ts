@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import PDFDocument from 'pdfkit';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 const sanitize = (value: unknown): string => {
   if (value === null || value === undefined) return '';
@@ -21,17 +21,36 @@ export const exportCsv = (res: Response, filename: string, rows: Record<string, 
   res.send('\uFEFF' + lines.join('\r\n'));
 };
 
-export const exportExcel = (res: Response, filename: string, rows: Record<string, unknown>[]) => {
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Report');
-  const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+export const exportExcel = async (
+  res: Response,
+  filename: string,
+  rows: Record<string, unknown>[]
+) => {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Report');
+
+  if (rows.length === 0) rows = [{}];
+  const headers = Object.keys(rows[0]);
+
+  worksheet.columns = headers.map((header) => ({
+    header,
+    key: header,
+    width: 24,
+  }));
+  rows.forEach((row) => {
+    worksheet.addRow(Object.fromEntries(headers.map((header) => [header, sanitize(row[header])])));
+  });
+  worksheet.getRow(1).font = { bold: true };
+  worksheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+
   res.setHeader(
     'Content-Type',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   );
   res.setHeader('Content-Disposition', `attachment; filename="${filename}.xlsx"`);
-  res.send(buffer);
+  res.send(Buffer.from(buffer));
 };
 
 export const exportPdf = (
@@ -59,10 +78,9 @@ export const exportPdf = (
 
   const drawRow = (cells: string[], isHeader: boolean) => {
     let maxLines = 1;
-    const heights = cells.map((cell) => {
+    cells.forEach((cell) => {
       const lines = doc.heightOfString(cell, { width: colWidth - 8 });
       maxLines = Math.max(maxLines, Math.ceil(lines / 12));
-      return lines;
     });
     const rowHeight = Math.min(64, Math.max(20, maxLines * 12 + 8));
 

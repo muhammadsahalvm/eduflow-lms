@@ -120,10 +120,8 @@ const batchFields = z.object({
   classTime: classTimeField,
 });
 
-const validDateRange = (data: {
-  startDate?: string | null;
-  endDate?: string | null;
-}) => !data.startDate || !data.endDate || new Date(data.startDate) <= new Date(data.endDate);
+const validDateRange = (data: { startDate?: string | null; endDate?: string | null }) =>
+  !data.startDate || !data.endDate || new Date(data.startDate) <= new Date(data.endDate);
 
 export const createBatchSchema = batchFields.refine(validDateRange, {
   message: 'End date must be after the start date',

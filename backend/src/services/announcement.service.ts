@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { ApiError } from '../utils/ApiError';
 import { getPagination } from '../utils/pagination';
@@ -12,7 +13,7 @@ export const announcementList = async (
   const target = (query.target as string) ?? undefined;
 
   // Build a visibility filter based on role.
-  const visibility: Record<string, unknown>[] = [{ isActive: true }];
+  const visibility: Prisma.AnnouncementWhereInput[] = [{ isActive: true }];
 
   if (role === 'ADMIN') {
     // Admins see everything.
@@ -32,9 +33,10 @@ export const announcementList = async (
     });
   }
 
-  const where = { AND: visibility };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (where as any).publishedAt = { lte: new Date() };
+  const where: Prisma.AnnouncementWhereInput = {
+    AND: visibility,
+    publishedAt: { lte: new Date() },
+  };
 
   const [total, announcements] = await Promise.all([
     prisma.announcement.count({ where }),

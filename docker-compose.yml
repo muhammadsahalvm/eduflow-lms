@@ -1,0 +1,44 @@
+# Local MongoDB replica set for EduFlow LMS.
+#
+# The backend uses Prisma transactions, which require a replica set (a
+# standalone mongod is not enough). `npm run docker:up` starts MongoDB on
+# 127.0.0.1:27017 with replica set `rs0`, matching `.env.example`.
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        mongosh --host mongo:27017 --quiet --eval '
+          try {
+            rs.status();
+            print("replica set already initialized");
+          } catch (err) {
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+            print("replica set rs0 initialized");
+          }
+        '
+
+volumes:
+  mongo-data:

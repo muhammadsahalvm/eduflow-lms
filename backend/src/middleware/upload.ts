@@ -7,14 +7,15 @@ const limits = {
   fileSize: 50 * 1024 * 1024, // 50 MB
 };
 
+const ALLOWED_MIME =
+  /^(image\/(jpeg|png|webp|gif)|application\/pdf|application\/zip|application\/x-zip-compressed|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain|video\/mp4)$/;
+
 const fileFilter = (
   _req: Express.Request,
   file: Express.Multer.File,
   cb: multer.FileFilterCallback
 ) => {
-  const allowed =
-    /^(image\/(jpeg|png|webp|gif)|application\/pdf|application\/zip|application\/x-zip-compressed|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain|video\/mp4)$/;
-  if (!allowed.test(file.mimetype)) {
+  if (!ALLOWED_MIME.test(file.mimetype)) {
     cb(new ApiError(400, `File type '${file.mimetype}' is not allowed.`));
     return;
   }
@@ -23,10 +24,12 @@ const fileFilter = (
 
 export const upload = multer({ storage, limits, fileFilter });
 
+// Assignment attachments previously accepted any MIME type. Reuse the same
+// allowlist so an authenticated user cannot upload executables or HTML.
 export const uploadAny = multer({
   storage,
   limits,
-  fileFilter: (_req, _file, cb) => cb(null, true),
+  fileFilter,
 });
 
 export const uploadImage = multer({

@@ -23,7 +23,12 @@ router.get('/attendance', student.getAttendance);
 // ---------------- Assignments ----------------
 router.get('/assignments', student.getAssignments);
 router.get('/assignments/:id', student.getAssignment);
-router.post('/assignments/:id/submit', upload.single('file'), student.submitAssignment);
+router.post(
+  '/assignments/:id/submit',
+  upload.single('file'),
+  validate(submitAssignmentSchema),
+  student.submitAssignment
+);
 
 // ---------------- Announcements ----------------
 router.get('/announcements', student.getAnnouncements);
