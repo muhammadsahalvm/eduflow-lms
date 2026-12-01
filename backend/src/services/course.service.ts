@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { ApiError } from '../utils/ApiError';
 import { getPagination, buildSearchFilter } from '../utils/pagination';
+import { normalizeVideoUrl } from '../utils/videoUrl';
 
 export const courseList = async (query: Record<string, unknown>) => {
   const { page, limit, skip, sortOrder } = getPagination(query);
@@ -70,6 +71,13 @@ export const getCourse = async (courseId: string) => {
 
   return {
     ...course,
+    modules: course.modules.map((module) => ({
+      ...module,
+      lessons: module.lessons.map((lesson) => {
+        const video = normalizeVideoUrl(lesson.videoUrl);
+        return { ...lesson, videoUrl: video.url, videoProvider: video.provider };
+      }),
+    })),
     stats: { modules: course.modules.length, lessons: lessonCount, totalDuration },
   };
 };
@@ -135,6 +143,7 @@ export const updateModule = async (moduleId: string, input: Record<string, unkno
 export const deleteModule = async (moduleId: string) => {
   const module = await prisma.module.findUnique({ where: { id: moduleId } });
   if (!module) throw ApiError.notFound('Module not found.');
+  await prisma.moduleAccessOverride.deleteMany({ where: { moduleId } });
   return prisma.module.delete({ where: { id: moduleId } });
 };
 
@@ -143,13 +152,15 @@ export const createLesson = async (moduleId: string, input: Record<string, unkno
   if (!module) throw ApiError.notFound('Module not found.');
 
   const lessonCount = await prisma.lesson.count({ where: { moduleId } });
+  const video = normalizeVideoUrl(input.videoUrl);
 
   return prisma.lesson.create({
     data: {
       moduleId,
       title: input.title as string,
       description: (input.description as string) ?? undefined,
-      videoUrl: (input.videoUrl as string) ?? undefined,
+      videoUrl: video.url ?? undefined,
+      videoProvider: video.provider,
       duration: (input.duration as number) ?? 0,
       order: (input.order as number) ?? lessonCount + 1,
       isPublished: (input.isPublished as boolean) ?? true,
@@ -161,12 +172,15 @@ export const updateLesson = async (lessonId: string, input: Record<string, unkno
   const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
   if (!lesson) throw ApiError.notFound('Lesson not found.');
 
+  const hasVideo = Object.prototype.hasOwnProperty.call(input, 'videoUrl');
+  const video = normalizeVideoUrl(input.videoUrl);
+
   return prisma.lesson.update({
     where: { id: lessonId },
     data: {
       title: input.title as string | undefined,
       description: input.description as string | undefined,
-      videoUrl: input.videoUrl as string | undefined,
+      ...(hasVideo ? { videoUrl: video.url, videoProvider: video.provider } : {}),
       attachmentUrl: input.attachmentUrl as string | undefined,
       attachmentName: input.attachmentName as string | undefined,
       contentType: input.contentType as string | undefined,

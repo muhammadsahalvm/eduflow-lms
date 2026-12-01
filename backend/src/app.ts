@@ -29,6 +29,12 @@ export const createApp = (): Express => {
 
   const strictHelmet = helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        frameSrc: ["'self'", 'https://drive.google.com', 'https://www.youtube.com'],
+      },
+    },
   });
 
   // Flutter web loads CanvasKit from gstatic and compiles WebAssembly, so its
@@ -44,6 +50,7 @@ export const createApp = (): Express => {
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         formAction: ["'self'"],
         frameAncestors: ["'self'"],
+        frameSrc: ["'self'", 'https://drive.google.com', 'https://www.youtube.com'],
         imgSrc: ["'self'", 'data:'],
         objectSrc: ["'none'"],
         scriptSrc: ["'self'", 'https://www.gstatic.com', "'unsafe-eval'"],

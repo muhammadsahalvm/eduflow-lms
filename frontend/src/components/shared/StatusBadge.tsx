@@ -16,6 +16,9 @@ const STATUS_STYLES: Record<string, string> = {
   APPROVED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
   ACCEPTED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
   SYNCED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  PAID: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  GRANTED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
+  UNLOCKED: "bg-positive-soft text-positive dark:bg-positive-soft dark:text-positive",
 
   // In progress (Berry primary: light #e3f2fd / main #2196f3)
   IN_PROGRESS: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
@@ -23,6 +26,8 @@ const STATUS_STYLES: Record<string, string> = {
   ENROLLED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
   SUBMITTED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
   RECEIVED: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+  PARTIAL: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
+
   LEAVE: "bg-info-soft text-info dark:bg-info-soft dark:text-info",
 
   // Attention / outstanding (Berry warning: light #fff8e1 / dark #ffc107)
@@ -33,11 +38,14 @@ const STATUS_STYLES: Record<string, string> = {
   SUSPENDED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   FLAGGED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   UNDER_REVIEW: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  UNPAID: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
 
   // Failure / limit (Berry error: light #ef9a9a / dark #c62828)
   ABSENT: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
   REJECTED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
   DISQUALIFIED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
+  LOCKED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
+  DENIED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
 
   // Neutral (Berry grey: 100 #eef2f6 / 600 #4b5565)
   INACTIVE: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",

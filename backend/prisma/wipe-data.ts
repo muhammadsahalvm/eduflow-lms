@@ -21,6 +21,8 @@ async function main() {
   await prisma.attendance.deleteMany({});
   await prisma.announcement.deleteMany({});
   await prisma.lessonProgress.deleteMany({});
+  await prisma.moduleAccessOverride.deleteMany({});
+  await prisma.feePayment.deleteMany({});
   await prisma.courseEnrollment.deleteMany({});
   await prisma.student.deleteMany({});
   await prisma.mentor.deleteMany({});

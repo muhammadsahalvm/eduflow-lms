@@ -30,3 +30,11 @@ export function capitalize(value: string | null | undefined): string {
   if (!value) return "—"
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
 }
+
+/** Fee amounts are stored in the institute's local currency units. */
+export function formatMoney(value: number | null | undefined): string {
+  return new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value ?? 0)
+}

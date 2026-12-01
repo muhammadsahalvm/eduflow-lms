@@ -55,6 +55,16 @@ class StudentRepository {
   Future<void> markAllNotificationsRead() =>
       _api.patch('/student/notifications/read-all');
 
+  Future<FeeSummary?> myFees() async {
+    final result = await _api.get('/student/fees');
+    return FeeSummary.fromJson(asMap(result.data));
+  }
+
+  Future<List<FeePayment>> myPayments() async {
+    final result = await _api.get('/student/fees/payments', {'limit': 50});
+    return asMaps(result.data).map(FeePayment.fromJson).toList();
+  }
+
   Future<Map<String, dynamic>> profile() async {
     final result = await _api.get('/auth/me');
     return asMap(result.data);

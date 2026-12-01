@@ -187,6 +187,9 @@ class ApiClient {
   Future<ApiResult<dynamic>> patch(String path, [Object? body]) =>
       _request('PATCH', path, body: body);
 
+  Future<ApiResult<dynamic>> put(String path, [Object? body]) =>
+      _request('PUT', path, body: body);
+
   Future<ApiResult<dynamic>> delete(String path) => _request('DELETE', path);
 
   Future<ApiResult<dynamic>> _request(

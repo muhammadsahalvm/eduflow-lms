@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, Trash2, UserRound } from "lucide-react"
+import { BookOpen, CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, Trash2, UserRound } from "lucide-react"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { useListData } from "@/hooks/useListData"
@@ -37,9 +37,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Checkbox } from "@/components/ui/checkbox"
 import { formatDate, fullName, getInitials } from "@/lib/format"
 import { attendanceProgress, nextAction } from "@/lib/student-record"
-import type { Batch, Student } from "@/lib/types"
+import type { Batch, Student, StudentModuleAccessItem } from "@/lib/types"
 
 const PAGE_SIZE = 10
 const GENDERS = ["MALE", "FEMALE", "OTHER"]
@@ -458,6 +459,7 @@ export function AdminStudentsPage() {
   const [resetStudent, setResetStudent] = useState<Student | null>(null)
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
   const [togglingStudent, setTogglingStudent] = useState<Student | null>(null)
+  const [moduleAccessStudent, setModuleAccessStudent] = useState<Student | null>(null)
   const [mutating, setMutating] = useState(false)
 
   const batches = useListData<Batch>(
@@ -525,7 +527,9 @@ export function AdminStudentsPage() {
           </Avatar>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">
-              {fullName(s.user.firstName, s.user.lastName)}
+               <a href={`/admin/students/${s.id}`} className="text-primary hover:underline">
+                 {fullName(s.user.firstName, s.user.lastName)}
+               </a>
             </p>
             <p className="truncate text-xs text-muted-foreground">{s.user.email}</p>
           </div>
@@ -609,6 +613,9 @@ export function AdminStudentsPage() {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setAssigningStudent(s)}>
               <UserRound /> Assign batch
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setModuleAccessStudent(s)}>
+              <BookOpen /> Module access
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setResetStudent(s)}>
               <KeyRound /> Reset password
@@ -773,7 +780,192 @@ export function AdminStudentsPage() {
         onConfirm={deleteStudent}
       />
 
+      <ModuleAccessDialog
+        student={moduleAccessStudent}
+        onClose={() => setModuleAccessStudent(null)}
+        onSaved={refetch}
+      />
+
       {mutating ? <span className="sr-only">Working…</span> : null}
     </div>
+  )
+}
+
+function ModuleAccessDialog({
+  student,
+  onClose,
+  onSaved,
+}: {
+  student: Student | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [items, setItems] = useState<StudentModuleAccessItem[]>([])
+  const [loading, setLoading] = useState(false)
+  const [savingId, setSavingId] = useState<string | null>(null)
+  const [savingAll, setSavingAll] = useState(false)
+  const [dirty, setDirty] = useState<Record<string, boolean>>({})
+
+  const loadAccess = async () => {
+    if (!student) return
+    setLoading(true)
+    try {
+      const { data } = await api.get(`/admin/students/${student.id}/modules/access`)
+      setItems((data.data?.modules as StudentModuleAccessItem[]) ?? [])
+      const nextDirty: Record<string, boolean> = {}
+      setDirty(nextDirty)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (student) {
+      setItems([])
+      setDirty({})
+      void loadAccess()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student])
+
+  const grouped = items.reduce<Record<string, StudentModuleAccessItem[]>>((acc, item) => {
+    if (!acc[item.courseTitle]) acc[item.courseTitle] = []
+    acc[item.courseTitle].push(item)
+    return acc
+  }, {})
+
+  const setItemAllowed = (moduleId: string, allowed: boolean) => {
+    setItems((prev) => prev.map((item) => (item.id === moduleId ? { ...item, allowed } : item)))
+    setDirty((prev) => ({ ...prev, [moduleId]: allowed }))
+  }
+
+  const saveSingle = async (moduleId: string, allowed: boolean) => {
+    if (!student) return
+    setSavingId(moduleId)
+    try {
+      await api.put(`/admin/students/${student.id}/modules/${moduleId}/access`, { allowed })
+      toast.success(allowed ? "Module unlocked." : "Module locked.")
+      await loadAccess()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  const saveAll = async () => {
+    if (!student) return
+    const overrides = Object.entries(dirty).map(([moduleId, allowed]) => ({
+      moduleId,
+      allowed,
+    }))
+    setSavingAll(true)
+    try {
+      if (overrides.length > 0) {
+        await api.put(`/admin/students/${student.id}/modules/access`, { overrides })
+      }
+      toast.success("Module access saved.")
+      await loadAccess()
+      onSaved()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setSavingAll(false)
+    }
+  }
+
+  const resetModule = async (moduleId: string) => {
+    if (!student) return
+    try {
+      await api.delete(`/admin/students/${student.id}/modules/${moduleId}/access`)
+      await loadAccess()
+      toast.success("Module access reset to fee rule.")
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  const entries = Object.entries(grouped) as [string, StudentModuleAccessItem[]][]
+
+  return (
+    <Dialog open={Boolean(student)} onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Module access</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading modules…</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No modules found. Modules will follow the fee-based default for this student.
+            </p>
+          ) : (
+            entries.map(([courseTitle, modules]) => (
+              <div key={courseTitle} className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {courseTitle}
+                </p>
+                <div className="rounded-md border bg-card">
+                  {modules.map((module) => (
+                    <div
+                      key={module.id}
+                      className="flex items-center justify-between gap-3 border-b p-3 last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{module.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {module.source === "GRANT"
+                            ? "Manually granted"
+                            : module.source === "DENY"
+                              ? "Manually locked"
+                              : module.source === "PAID"
+                                ? "Unlocked via full payment"
+                                : "Locked — outstanding fee"}
+                        </p>
+                        {module.reason ? (
+                          <p className="text-xs text-muted-foreground">{module.reason}</p>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={module.allowed}
+                          onCheckedChange={(checked) => {
+                            setItemAllowed(module.id, Boolean(checked))
+                          }}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={savingId === module.id}
+                          onClick={() => void saveSingle(module.id, module.allowed)}
+                        >
+                          {savingId === module.id ? "Saving…" : module.allowed ? "Lock" : "Unlock"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void resetModule(module.id)}
+                        >
+                          Reset
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button onClick={() => void saveAll()} disabled={savingAll}>
+            Save access changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

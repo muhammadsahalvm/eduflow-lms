@@ -310,7 +310,15 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="videoUrl">Video URL</Label>
-              <Input id="videoUrl" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
+              <Input
+                id="videoUrl"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://drive.google.com/file/d/..."
+              />
+              <p className="text-xs text-muted-foreground">
+                Google Drive share links are converted to an embedded player automatically.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="duration">Duration (min)</Label>

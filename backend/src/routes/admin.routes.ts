@@ -25,6 +25,10 @@ import {
   updateAssignmentSchema,
   createAnnouncementSchema,
   updateAnnouncementSchema,
+  setTotalFeeSchema,
+  recordPaymentSchema,
+  moduleAccessSchema,
+  bulkModuleAccessSchema,
 } from '../validators/index.schema';
 
 const router = Router();
@@ -62,6 +66,22 @@ router.post(
   uploadImage.single('image'),
   admin.uploadStudentPicture
 );
+
+// ---------------- Fees & module access ----------------
+router.get('/fees/overview', admin.feeOverview);
+router.get('/fees', admin.listFees);
+router.get('/students/:id/fee', admin.getStudentFee);
+router.put('/students/:id/fee', validate(setTotalFeeSchema), admin.setStudentFee);
+router.post('/students/:id/payments', validate(recordPaymentSchema), admin.recordPayment);
+router.get('/students/:id/payments', admin.listPayments);
+router.get('/students/:id/modules/access', admin.listStudentModuleAccess);
+router.put('/students/:id/modules/access', validate(bulkModuleAccessSchema), admin.bulkSetStudentModuleAccess);
+router.put(
+  '/students/:id/modules/:moduleId/access',
+  validate(moduleAccessSchema),
+  admin.setStudentModuleAccess
+);
+router.delete('/students/:id/modules/:moduleId/access', admin.resetStudentModuleAccess);
 
 // ---------------- Mentors ----------------
 router.get('/mentors', admin.listMentors);

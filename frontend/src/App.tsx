@@ -6,9 +6,11 @@ import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage"
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage"
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage"
 import { AdminStudentsPage } from "@/pages/admin/AdminStudentsPage"
+import { AdminStudentDetailPage } from "@/pages/admin/AdminStudentDetailPage"
 import { AdminMentorsPage } from "@/pages/admin/AdminMentorsPage"
 import { AdminBatchesPage } from "@/pages/admin/AdminBatchesPage"
 import { AdminCoursesPage } from "@/pages/admin/AdminCoursesPage"
+import { AdminFeesPage } from "@/pages/admin/AdminFeesPage"
 import { AdminAnnouncementsPage } from "@/pages/admin/AdminAnnouncementsPage"
 import { AdminActivityLogsPage } from "@/pages/admin/AdminActivityLogsPage"
 import { AdminSettingsPage } from "@/pages/admin/AdminSettingsPage"
@@ -20,6 +22,7 @@ import { MentorAnnouncementsPage } from "@/pages/mentor/MentorAnnouncementsPage"
 import { MentorMessagesPage } from "@/pages/mentor/MentorMessagesPage"
 import { StudentDashboardPage } from "@/pages/student/StudentDashboardPage"
 import { StudentCoursesPage } from "@/pages/student/StudentCoursesPage"
+import { StudentFeesPage } from "@/pages/student/StudentFeesPage"
 import { StudentAttendancePage } from "@/pages/student/StudentAttendancePage"
 import { StudentAssignmentsPage } from "@/pages/student/StudentAssignmentsPage"
 import { StudentAnnouncementsPage } from "@/pages/student/StudentAnnouncementsPage"
@@ -47,9 +50,11 @@ export default function App() {
           <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/students" element={<AdminStudentsPage />} />
+            <Route path="/admin/students/:id" element={<AdminStudentDetailPage />} />
             <Route path="/admin/mentors" element={<AdminMentorsPage />} />
             <Route path="/admin/batches" element={<AdminBatchesPage />} />
             <Route path="/admin/courses" element={<AdminCoursesPage />} />
+            <Route path="/admin/fees" element={<AdminFeesPage />} />
             <Route
               path="/admin/announcements"
               element={<AdminAnnouncementsPage />}
@@ -77,6 +82,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
             <Route path="/student" element={<StudentDashboardPage />} />
             <Route path="/student/courses" element={<StudentCoursesPage />} />
+            <Route path="/student/fees" element={<StudentFeesPage />} />
             <Route path="/student/attendance" element={<StudentAttendancePage />} />
             <Route path="/student/assignments" element={<StudentAssignmentsPage />} />
             <Route path="/student/announcements" element={<StudentAnnouncementsPage />} />

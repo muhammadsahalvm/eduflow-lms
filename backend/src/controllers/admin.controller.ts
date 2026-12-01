@@ -9,6 +9,8 @@ import * as attendanceService from '../services/attendance.service';
 import * as assignmentService from '../services/assignment.service';
 import * as announcementService from '../services/announcement.service';
 import * as dashboardService from '../services/dashboard.service';
+import * as feeService from '../services/fee.service';
+import * as accessService from '../services/access.service';
 import * as reportService from '../services/report.service';
 import * as settingsService from '../services/settings.service';
 import { storeUpload } from '../services/upload.service';
@@ -68,6 +70,88 @@ export const uploadStudentPicture = asyncHandler(async (req: Request, res: Respo
   const file = await storeUpload(req.file, 'profile-images');
   await studentService.updateStudentProfileImage(req.params.id, file.url);
   res.json({ success: true, message: 'Profile picture updated.', data: { url: file.url } });
+});
+
+// ---------------- Fees & module access ----------------
+export const listFees = asyncHandler(async (req: Request, res: Response) => {
+  const result = await feeService.allStudentFees(req.query as Record<string, unknown>);
+  res.json({ success: true, data: result.data, meta: result.meta });
+});
+
+export const feeOverview = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ success: true, data: await feeService.feeOverview() });
+});
+
+export const getStudentFee = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ success: true, data: await feeService.getFeeSummary(req.params.id) });
+});
+
+export const setStudentFee = asyncHandler(async (req: Request, res: Response) => {
+  const fee = await feeService.setStudentTotalFee(
+    req.params.id,
+    req.body.totalFee,
+    req.user?.id,
+    req.ip
+  );
+  res.json({ success: true, message: 'Total fee updated.', data: fee });
+});
+
+export const recordPayment = asyncHandler(async (req: Request, res: Response) => {
+  const result = await feeService.recordStudentPayment(
+    req.params.id,
+    req.body,
+    req.user?.id,
+    req.ip
+  );
+  res.status(201).json({ success: true, message: 'Payment recorded.', data: result });
+});
+
+export const listPayments = asyncHandler(async (req: Request, res: Response) => {
+  const result = await feeService.paymentHistory(
+    req.params.id,
+    req.query as Record<string, unknown>
+  );
+  res.json({ success: true, data: result.data, meta: result.meta });
+});
+
+export const listStudentModuleAccess = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ success: true, data: await accessService.listStudentModuleAccess(req.params.id) });
+});
+
+export const setStudentModuleAccess = asyncHandler(async (req: Request, res: Response) => {
+  const override = await accessService.setStudentModuleAccess(
+    req.params.id,
+    req.params.moduleId,
+    req.body.allowed,
+    req.body.reason,
+    req.user?.id,
+    req.ip
+  );
+  res.json({
+    success: true,
+    message: override.allowed ? 'Module unlocked for student.' : 'Module locked for student.',
+    data: override,
+  });
+});
+
+export const bulkSetStudentModuleAccess = asyncHandler(async (req: Request, res: Response) => {
+  const overrides = await accessService.bulkSetStudentModuleAccess(
+    req.params.id,
+    req.body.overrides,
+    req.user?.id,
+    req.ip
+  );
+  res.json({ success: true, message: 'Module access updated.', data: overrides });
+});
+
+export const resetStudentModuleAccess = asyncHandler(async (req: Request, res: Response) => {
+  const result = await accessService.removeStudentModuleAccess(
+    req.params.id,
+    req.params.moduleId,
+    req.user?.id,
+    req.ip
+  );
+  res.json({ success: true, message: result.message, data: result });
 });
 
 // ---------------- Mentors ----------------

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { ATTENDANCE_STATUS, BATCH_STATUS, GENDERS, USER_STATUS } from '../constants/enums';
+import {
+  ATTENDANCE_STATUS,
+  BATCH_STATUS,
+  GENDERS,
+  PAYMENT_METHODS,
+  USER_STATUS,
+} from '../constants/enums';
 
 export const objectIdSchema = z.string().min(1, 'ID is required');
 
@@ -30,6 +36,7 @@ export const createStudentSchema = z
     parentPhone: z.string().optional(),
     emergencyContact: z.string().optional(),
     batchId: z.string().optional(),
+    totalFee: z.coerce.number().min(0, 'Total fee cannot be negative').optional(),
   })
   .refine((data) => Boolean(data.password || data.phone), {
     message: 'Phone number is required when no password is provided',
@@ -57,6 +64,45 @@ export const assignBatchSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+// ---------------- Fees & module access ----------------
+export const setTotalFeeSchema = z.object({
+  totalFee: z.coerce.number().min(0, 'Total fee cannot be negative'),
+});
+
+export const recordPaymentSchema = z.object({
+  amount: z.coerce.number().positive('Amount must be greater than zero'),
+  method: z
+    .enum([
+      PAYMENT_METHODS.CASH,
+      PAYMENT_METHODS.UPI,
+      PAYMENT_METHODS.CARD,
+      PAYMENT_METHODS.BANK_TRANSFER,
+      PAYMENT_METHODS.CHEQUE,
+      PAYMENT_METHODS.OTHER,
+    ])
+    .default(PAYMENT_METHODS.CASH),
+  reference: z.string().trim().optional(),
+  note: z.string().trim().optional(),
+  paidAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Enter a valid date').optional(),
+});
+
+export const moduleAccessSchema = z.object({
+  allowed: z.boolean(),
+  reason: z.string().trim().optional(),
+});
+
+export const bulkModuleAccessSchema = z.object({
+  overrides: z
+    .array(
+      z.object({
+        moduleId: z.string().min(1, 'Module ID is required'),
+        allowed: z.boolean(),
+        reason: z.string().trim().optional(),
+      })
+    )
+    .min(1, 'At least one module override is required'),
 });
 
 // ---------------- Mentor ----------------
@@ -159,10 +205,18 @@ export const createModuleSchema = z.object({
 
 export const updateModuleSchema = createModuleSchema.partial();
 
+// Google Drive share links are accepted here and normalised to an embeddable
+// preview URL in course.service before they are stored.
+const videoUrlField = z
+  .string()
+  .trim()
+  .refine((value) => !value.includes('<'), 'Paste a Google Drive or video URL, not embed HTML')
+  .optional();
+
 export const createLessonSchema = z.object({
   title: z.string().trim().min(1, 'Lesson title is required'),
   description: z.string().optional(),
-  videoUrl: z.string().optional(),
+  videoUrl: videoUrlField,
   duration: z.coerce.number().int().min(0).optional(),
   order: z.coerce.number().int().min(0).optional(),
   isPublished: z.boolean().optional(),

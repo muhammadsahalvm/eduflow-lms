@@ -14,6 +14,7 @@ import {
   Settings,
   UserCheck,
   Users,
+  Wallet,
 } from "lucide-react"
 import type { Role } from "@/lib/types"
 
@@ -51,6 +52,7 @@ export const NAV_ITEMS: Record<Role, NavEntry[]> = {
   STUDENT: [
     { to: "/student", label: "Dashboard", icon: LayoutDashboard },
     { to: "/student/courses", label: "My Courses", icon: GraduationCap },
+    { to: "/student/fees", label: "My Fees", icon: Wallet },
     { to: "/student/attendance", label: "Attendance", icon: CalendarCheck },
     { to: "/student/assignments", label: "Assignments", icon: ClipboardList },
     { to: "/student/announcements", label: "Announcements", icon: Megaphone },

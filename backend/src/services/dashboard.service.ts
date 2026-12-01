@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma';
 import { startOfDay, endOfDay } from '../utils/pagination';
 import { scheduleForBatch, scheduleForBatches } from '../utils/schedule';
+import { feeOverview, getFeeSummary } from './fee.service';
 
 const lastNDays = (n: number) => {
   const dates: string[] = [];
@@ -34,6 +35,7 @@ export const adminDashboard = async () => {
     recentActivities,
     upcomingAnnouncements,
     upcomingAssignments,
+    fees,
   ] = await Promise.all([
     prisma.user.count({ where: { role: 'STUDENT', status: 'ACTIVE' } }),
     prisma.user.count({ where: { role: 'MENTOR', status: 'ACTIVE' } }),
@@ -61,6 +63,7 @@ export const adminDashboard = async () => {
       take: 5,
       include: { batch: { select: { name: true, code: true } } },
     }),
+    feeOverview(),
   ]);
 
   // Assignment submission rate (past 30 days).
@@ -107,6 +110,7 @@ export const adminDashboard = async () => {
       assignmentSubmissionCount: submitted30,
       submissionGradingRate:
         totalSubmissions === 0 ? 0 : Math.round((gradedSubmissions / totalSubmissions) * 100),
+      ...fees,
     },
     charts: { studentChart, attendanceTrend },
     recentActivities,
@@ -304,6 +308,7 @@ export const studentDashboard = async (studentId: string, userId: string) => {
 
   return {
     batch: student.batch,
+    fee: await getFeeSummary(studentId),
     stats: {
       attendancePercent,
       attendanceToday: todayAttendance?.status ?? null,

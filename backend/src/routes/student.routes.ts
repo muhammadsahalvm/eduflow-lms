@@ -17,6 +17,11 @@ router.get('/me', student.getMe);
 router.get('/courses', student.getCourses);
 router.get('/courses/:id', student.getCourse);
 
+// ---------------- Fees & module access ----------------
+router.get('/fees', student.getMyFees);
+router.get('/fees/payments', student.getMyPayments);
+router.get('/modules/access', student.getMyModuleAccess);
+
 // ---------------- Attendance ----------------
 router.get('/attendance', student.getAttendance);
 

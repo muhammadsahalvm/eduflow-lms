@@ -54,6 +54,31 @@ class AdminRepository {
   Future<void> resetPassword(String id, String password) =>
       _api.post('/admin/students/$id/reset-password', {'password': password});
 
+  Future<void> setStudentFee(String id, double totalFee) =>
+      _api.put('/admin/students/$id/fee', {'totalFee': totalFee});
+
+  Future<void> recordStudentPayment(
+    String id, {
+    required double amount,
+    String method = 'CASH',
+    String? reference,
+    String? note,
+    DateTime? paidAt,
+  }) =>
+      _api.post('/admin/students/$id/payments', {
+        'amount': amount,
+        'method': method,
+        'reference': ?reference,
+        'note': ?note,
+        'paidAt': ?paidAt?.toIso8601String(),
+      });
+
+  Future<void> setStudentModuleAccess(String id, String moduleId, bool allowed) =>
+      _api.put('/admin/students/$id/modules/$moduleId/access', {'allowed': allowed});
+
+  Future<void> resetStudentModuleAccess(String id, String moduleId) =>
+      _api.delete('/admin/students/$id/modules/$moduleId/access');
+
   Future<List<MentorRow>> mentors() async {
     final result = await _api.get('/admin/mentors', {'limit': 100});
     return asMaps(result.data).map(MentorRow.fromJson).toList();

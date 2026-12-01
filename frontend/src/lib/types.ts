@@ -90,6 +90,13 @@ export interface Student {
   batch: BatchSummary | null
   attendanceCount: number
   attendanceSummary: Record<string, number>
+  stats?: {
+    attendancePercent: number
+    attendanceRecords: number
+    assignmentsSubmitted: number
+    averageMarks: number
+    courseProgress: number
+  }
 }
 
 export interface MentorBatch {
@@ -157,6 +164,7 @@ export interface Lesson {
   order: number
   duration: number
   videoUrl: string | null
+  videoProvider: string | null
   attachmentUrl: string | null
   attachmentName: string | null
   contentType: string | null
@@ -265,6 +273,69 @@ export interface AppSettings {
   academicYear: string
   semester: string
   holidays: string[]
+}
+
+// ---------------- Fees & content access ----------------
+
+export type FeeStatus = "PAID" | "UNPAID" | "PARTIAL"
+export type PaymentMethod = "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" | "CHEQUE" | "OTHER"
+
+export interface FeeSummary {
+  studentId: string
+  admissionNumber: string
+  totalFee: number
+  totalPaid: number
+  remaining: number
+  status: FeeStatus
+  paymentCount: number
+  lastPaymentAt: string | null
+}
+
+export interface FeePayment {
+  id: string
+  studentId: string
+  amount: number
+  method: PaymentMethod
+  reference: string | null
+  note: string | null
+  paidAt: string
+  recordedById: string | null
+  createdAt: string
+  recordedBy?: { id: string; firstName: string; lastName: string; role: string } | null
+}
+
+export interface FeeOverview {
+  totalFee: number
+  totalCollected: number
+  totalOutstanding: number
+  paidStudents: number
+  unpaidStudents: number
+  partialStudents: number
+}
+
+export type ModuleAccessSource = "GRANT" | "DENY" | "PAID" | "UNPAID"
+
+export interface ModuleAccessDecision {
+  allowed: boolean
+  source: ModuleAccessSource
+  reason: string | null
+}
+
+export interface StudentModuleAccessItem {
+  id: string
+  title: string
+  order: number
+  courseId: string
+  courseTitle: string
+  allowed: boolean
+  source: ModuleAccessSource
+  reason: string | null
+}
+
+export interface StudentModuleAccess {
+  studentId: string
+  fee: FeeSummary
+  modules: StudentModuleAccessItem[]
 }
 
 // ---------------- Scheduling & lesson progress types ----------------

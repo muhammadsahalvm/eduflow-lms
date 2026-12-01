@@ -100,32 +100,41 @@ class _StudentCourseDetailScreenState extends State<StudentCourseDetailScreen> {
                             if (i > 0) const Divider(height: 1),
                             ListTile(
                               leading: Icon(
-                                module.lessons[i].completed
-                                    ? Icons.check_circle_outline
-                                    : Icons.radio_button_unchecked,
-                                color: module.lessons[i].completed
-                                    ? AppColors.positive
-                                    : AppColors.lineStrong,
+                                module.lessons[i].locked
+                                    ? Icons.lock_outline
+                                    : module.lessons[i].completed
+                                        ? Icons.check_circle_outline
+                                        : Icons.radio_button_unchecked,
+                                color: module.lessons[i].locked
+                                    ? AppColors.muted
+                                    : module.lessons[i].completed
+                                        ? AppColors.positive
+                                        : AppColors.lineStrong,
                               ),
                               title: Text(
                                 module.lessons[i].title,
                                 style: AppTextStyles.body.copyWith(
                                   fontWeight: FontWeight.w600,
+                                  color: module.lessons[i].locked
+                                      ? AppColors.muted
+                                      : null,
                                   decoration: module.lessons[i].completed
                                       ? TextDecoration.lineThrough
                                       : null,
                                 ),
                               ),
                               subtitle: Text(
-                                [
-                                  module.lessons[i].completed
-                                      ? 'Marked complete by your mentor'
-                                      : 'Not completed yet',
-                                  if (module.lessons[i].duration > 0)
-                                    '${module.lessons[i].duration} min',
-                                  if (module.lessons[i].videoUrl != null)
-                                    'video lesson',
-                                ].join(' · '),
+                                module.lessons[i].locked
+                                    ? 'Locked - clear your outstanding fees or ask your administrator.'
+                                    : [
+                                        module.lessons[i].completed
+                                            ? 'Marked complete by your mentor'
+                                            : 'Not completed yet',
+                                        if (module.lessons[i].duration > 0)
+                                          '${module.lessons[i].duration} min',
+                                        if (module.lessons[i].videoUrl != null)
+                                          'video lesson',
+                                      ].join(' · '),
                               ),
                             ),
                           ],

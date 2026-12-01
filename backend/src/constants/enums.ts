@@ -71,6 +71,7 @@ export const NOTIFICATION_TYPE = {
   ANNOUNCEMENT: 'ANNOUNCEMENT',
   MESSAGE: 'MESSAGE',
   GRADING: 'GRADING',
+  FEE: 'FEE',
   SYSTEM: 'SYSTEM',
 } as const;
 
@@ -88,6 +89,29 @@ export const ACTIVITY_TYPE = {
   GRADE_ASSIGNMENT: 'GRADE_ASSIGNMENT',
   ENROLL: 'ENROLL',
   RESET_PASSWORD: 'RESET_PASSWORD',
+  SET_FEE: 'SET_FEE',
+  RECORD_PAYMENT: 'RECORD_PAYMENT',
+  GRANT_ACCESS: 'GRANT_ACCESS',
+  REVOKE_ACCESS: 'REVOKE_ACCESS',
 } as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPE)[keyof typeof ACTIVITY_TYPE];
+
+export const PAYMENT_METHODS = {
+  CASH: 'CASH',
+  UPI: 'UPI',
+  CARD: 'CARD',
+  BANK_TRANSFER: 'BANK_TRANSFER',
+  CHEQUE: 'CHEQUE',
+  OTHER: 'OTHER',
+} as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[keyof typeof PAYMENT_METHODS];
+
+export const VIDEO_PROVIDERS = {
+  DIRECT: 'DIRECT',
+  GOOGLE_DRIVE: 'GOOGLE_DRIVE',
+  YOUTUBE: 'YOUTUBE',
+} as const;
+
+export type VideoProvider = (typeof VIDEO_PROVIDERS)[keyof typeof VIDEO_PROVIDERS];

@@ -311,6 +311,7 @@ class StudentDetail {
     required this.stats,
     required this.attendance,
     required this.submissions,
+    this.fee,
   });
 
   final String id;
@@ -328,6 +329,7 @@ class StudentDetail {
   final StudentStats stats;
   final List<AttendanceRecord> attendance;
   final List<Submission> submissions;
+  final FeeSummary? fee;
 
   factory StudentDetail.fromJson(Map<String, dynamic> json) {
     final user = asMap(json['user']);
@@ -353,6 +355,7 @@ class StudentDetail {
       submissions: asMaps(json['submissions'])
           .map(Submission.fromJson)
           .toList(),
+      fee: json['fee'] is Map ? FeeSummary.fromJson(asMap(json['fee'])) : null,
     );
   }
 }
@@ -628,8 +631,10 @@ class Lesson {
     required this.completed,
     required this.progressPercent,
     this.videoUrl,
+    this.videoProvider,
     this.attachmentUrl,
     this.attachmentName,
+    this.locked = false,
   });
 
   final String id;
@@ -639,8 +644,10 @@ class Lesson {
   final bool completed;
   final int progressPercent;
   final String? videoUrl;
+  final String? videoProvider;
   final String? attachmentUrl;
   final String? attachmentName;
+  final bool locked;
 
   factory Lesson.fromJson(Map<String, dynamic> json) => Lesson(
     id: asString(json['id']),
@@ -650,8 +657,70 @@ class Lesson {
     completed: asBool(json['completed']),
     progressPercent: asInt(json['progressPercent']),
     videoUrl: json['videoUrl'] as String?,
+    videoProvider: json['videoProvider'] as String?,
     attachmentUrl: json['attachmentUrl'] as String?,
     attachmentName: json['attachmentName'] as String?,
+    locked: asBool(json['locked']),
+  );
+}
+
+class FeeSummary {
+  const FeeSummary({
+    required this.studentId,
+    required this.admissionNumber,
+    required this.totalFee,
+    required this.totalPaid,
+    required this.remaining,
+    required this.status,
+    required this.paymentCount,
+    this.lastPaymentAt,
+  });
+
+  final String studentId;
+  final String admissionNumber;
+  final double totalFee;
+  final double totalPaid;
+  final double remaining;
+  final String status;
+  final int paymentCount;
+  final DateTime? lastPaymentAt;
+
+  factory FeeSummary.fromJson(Map<String, dynamic> json) => FeeSummary(
+    studentId: asString(json['studentId']),
+    admissionNumber: asString(json['admissionNumber']),
+    totalFee: asDouble(json['totalFee']),
+    totalPaid: asDouble(json['totalPaid']),
+    remaining: asDouble(json['remaining']),
+    status: asString(json['status'], 'UNPAID'),
+    paymentCount: asInt(json['paymentCount']),
+    lastPaymentAt: asDate(json['lastPaymentAt']),
+  );
+}
+
+class FeePayment {
+  const FeePayment({
+    required this.id,
+    required this.amount,
+    required this.method,
+    required this.paidAt,
+    this.reference,
+    this.note,
+  });
+
+  final String id;
+  final double amount;
+  final String method;
+  final DateTime? paidAt;
+  final String? reference;
+  final String? note;
+
+  factory FeePayment.fromJson(Map<String, dynamic> json) => FeePayment(
+    id: asString(json['id']),
+    amount: asDouble(json['amount']),
+    method: asString(json['method'], 'CASH'),
+    paidAt: asDate(json['paidAt']),
+    reference: json['reference'] as String?,
+    note: json['note'] as String?,
   );
 }
 

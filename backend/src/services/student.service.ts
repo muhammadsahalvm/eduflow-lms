@@ -21,6 +21,7 @@ interface CreateStudentInput {
   parentPhone?: string;
   emergencyContact?: string;
   batchId?: string;
+  totalFee?: number;
 }
 
 /** Splits "First Middle Last" into { firstName, lastName } (lastName may be ''). */
@@ -76,19 +77,30 @@ export const studentList = async (query: Record<string, unknown>) => {
         },
         batch: { select: { id: true, name: true, code: true } },
         attendance: { select: { status: true, date: true } },
+        feePayments: { select: { amount: true } },
       },
     }),
   ]);
 
   return {
-    data: students.map((s) => ({
-      ...s,
-      attendanceCount: s.attendance.length,
-      attendanceSummary: s.attendance.reduce<Record<string, number>>((acc, a) => {
-        acc[a.status] = (acc[a.status] ?? 0) + 1;
-        return acc;
-      }, {}),
-    })),
+    data: students.map((s) => {
+      const totalPaid = s.feePayments.reduce((sum, payment) => sum + payment.amount, 0);
+      const remaining = Math.max(s.totalFee - totalPaid, 0);
+      return {
+        ...s,
+        fee: {
+          totalFee: s.totalFee,
+          totalPaid,
+          remaining,
+          status: remaining === 0 ? 'PAID' : totalPaid === 0 ? 'UNPAID' : 'PARTIAL',
+        },
+        attendanceCount: s.attendance.length,
+        attendanceSummary: s.attendance.reduce<Record<string, number>>((acc, a) => {
+          acc[a.status] = (acc[a.status] ?? 0) + 1;
+          return acc;
+        }, {}),
+      };
+    }),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
   };
 };
@@ -140,6 +152,7 @@ export const createStudent = async (input: CreateStudentInput) => {
           parentPhone: input.parentPhone,
           emergencyContact: input.emergencyContact,
           batchId: input.batchId,
+          totalFee: input.totalFee ?? 0,
         },
       },
     },
@@ -187,6 +200,20 @@ export const getStudent = async (studentId: string) => {
         },
         orderBy: { submittedAt: 'desc' },
       },
+      feePayments: {
+        orderBy: { paidAt: 'desc' },
+        select: {
+          id: true,
+          amount: true,
+          method: true,
+          reference: true,
+          note: true,
+          paidAt: true,
+        },
+      },
+      moduleAccess: {
+        include: { module: { select: { id: true, title: true } } },
+      },
     },
   });
   if (!student) throw ApiError.notFound('Student not found.');
@@ -203,8 +230,19 @@ export const getStudent = async (studentId: string) => {
       ? 0
       : Math.round(((present + late) / student.attendance.length) * 100);
 
+  const totalPaid = student.feePayments.reduce((sum, payment) => sum + payment.amount, 0);
+  const remaining = Math.max(student.totalFee - totalPaid, 0);
+
   return {
     ...student,
+    fee: {
+      totalFee: student.totalFee,
+      totalPaid,
+      remaining,
+      status: remaining === 0 ? 'PAID' : totalPaid === 0 ? 'UNPAID' : 'PARTIAL',
+      payments: student.feePayments,
+    },
+    moduleAccess: student.moduleAccess,
     stats: {
       attendancePercent,
       attendanceRecords: student.attendance.length,
@@ -357,6 +395,8 @@ export const deleteStudent = async (studentId: string, req?: Request) => {
   const userId = student.userId;
 
   await prisma.lessonProgress.deleteMany({ where: { studentId } });
+  await prisma.moduleAccessOverride.deleteMany({ where: { studentId } });
+  await prisma.feePayment.deleteMany({ where: { studentId } });
   await prisma.assignmentSubmission.deleteMany({ where: { studentId } });
   await prisma.attendance.deleteMany({ where: { studentId } });
   await prisma.courseEnrollment.deleteMany({ where: { studentId } });

@@ -7,6 +7,8 @@ import * as attendanceService from '../services/attendance.service';
 import * as assignmentService from '../services/assignment.service';
 import * as announcementService from '../services/announcement.service';
 import * as studentService from '../services/student.service';
+import * as feeService from '../services/fee.service';
+import * as accessService from '../services/access.service';
 import { storeUpload } from '../services/upload.service';
 
 const requireStudentId = (req: Request): string => {
@@ -46,28 +48,29 @@ export const getCourses = asyncHandler(async (req: Request, res: Response) => {
     },
   });
 
-  const courses = await Promise.all(
-    enrollments.map(async (enrollment) => {
-      const lessons = enrollment.course.modules.flatMap((m) => m.lessons);
-      const progress = await prisma.lessonProgress.findMany({
-        where: { studentId, lessonId: { in: lessons.map((l) => l.id) } },
-      });
-      const progressMap = new Map(progress.map((p) => [p.lessonId, p]));
-      return {
-        ...enrollment.course,
-        modules: enrollment.course.modules.map((m) => ({
-          ...m,
-          lessons: m.lessons.map((l) => ({
-            ...l,
-            completed: progressMap.get(l.id)?.completed ?? false,
-            progressPercent: progressMap.get(l.id)?.progressPercent ?? 0,
-          })),
-        })),
-        totalLessons: lessons.length,
-        completedLessons: progress.filter((p) => p.completed).length,
-      };
-    })
+  const allLessons = enrollments.flatMap((enrollment) =>
+    enrollment.course.modules.flatMap((module) => module.lessons)
   );
+  const progress = await prisma.lessonProgress.findMany({
+    where: { studentId, lessonId: { in: allLessons.map((lesson) => lesson.id) } },
+  });
+  const decorated = await accessService.decorateStudentCourses(
+    studentId,
+    enrollments.map((enrollment) => enrollment.course),
+    progress
+  );
+
+  const courses = decorated.map((course, index) => {
+    const lessonIds = new Set(
+      enrollments[index].course.modules.flatMap((module) => module.lessons.map((l) => l.id))
+    );
+    return {
+      ...course,
+      totalLessons: lessonIds.size,
+      completedLessons: progress.filter((item) => item.completed && lessonIds.has(item.lessonId))
+        .length,
+    };
+  });
 
   res.json({ success: true, data: courses });
 });
@@ -89,26 +92,42 @@ export const getCourse = asyncHandler(async (req: Request, res: Response) => {
   });
   if (!enrollment) throw ApiError.forbidden('You are not enrolled in this course.');
 
-  const lessons = enrollment.course.modules.flatMap((m) => m.lessons);
+  const lessons = enrollment.course.modules.flatMap((module) => module.lessons);
   const progress = await prisma.lessonProgress.findMany({
-    where: { studentId, lessonId: { in: lessons.map((l) => l.id) } },
+    where: { studentId, lessonId: { in: lessons.map((lesson) => lesson.id) } },
   });
-  const progressMap = new Map(progress.map((p) => [p.lessonId, p]));
+  const [decorated] = await accessService.decorateStudentCourses(
+    studentId,
+    [enrollment.course],
+    progress
+  );
 
   res.json({
     success: true,
     data: {
-      ...enrollment.course,
-      modules: enrollment.course.modules.map((m) => ({
-        ...m,
-        lessons: m.lessons.map((l) => ({
-          ...l,
-          completed: progressMap.get(l.id)?.completed ?? false,
-          progressPercent: progressMap.get(l.id)?.progressPercent ?? 0,
-        })),
-      })),
+      ...decorated,
+      fee: await feeService.getFeeSummary(studentId),
+      totalLessons: lessons.length,
+      completedLessons: progress.filter((item) => item.completed).length,
     },
   });
+});
+
+// ---------------- Fees ----------------
+export const getMyFees = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  res.json({ success: true, data: await feeService.getFeeSummary(studentId) });
+});
+
+export const getMyPayments = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  const result = await feeService.paymentHistory(studentId, req.query as Record<string, unknown>);
+  res.json({ success: true, data: result.data, meta: result.meta });
+});
+
+export const getMyModuleAccess = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  res.json({ success: true, data: await accessService.listStudentModuleAccess(studentId) });
 });
 
 // ---------------- Attendance ----------------
