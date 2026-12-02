@@ -55,7 +55,6 @@ export const exploreForStudent = async (studentId: string) => {
             },
           },
         },
-        _count: { select: { enrollments: true } },
       },
     }),
     prisma.courseEnrollment.findMany({
@@ -71,7 +70,20 @@ export const exploreForStudent = async (studentId: string) => {
   const enrolledCourseIds = new Set(enrollments.map((enrollment) => enrollment.courseId));
   const completedLessonIds = new Set(progress.map((item) => item.lessonId));
 
-  return courses.map((course) => {
+  // Counted per course rather than through a relation aggregate: the live
+  // catalogue can contain legacy enrollment rows that would break a bulk
+  // relation count, and a single bad row must not hide the whole catalogue.
+  const enrollmentCounts = await Promise.all(
+    courses.map(async (course) => {
+      try {
+        return await prisma.courseEnrollment.count({ where: { courseId: course.id } });
+      } catch {
+        return 0;
+      }
+    })
+  );
+
+  return courses.map((course, index) => {
     const lessons = course.modules.flatMap((module) => module.lessons);
     const video = previewVideoFor(lessons);
 
@@ -90,7 +102,7 @@ export const exploreForStudent = async (studentId: string) => {
       totalLessons: lessons.length,
       completedLessons: lessons.filter((lesson) => completedLessonIds.has(lesson.id))
         .length,
-      enrolledStudents: course._count.enrollments,
+      enrolledStudents: enrollmentCounts[index] ?? 0,
       isEnrolled: enrolledCourseIds.has(course.id),
     };
   });
@@ -114,7 +126,6 @@ export const getCoursePreview = async (studentId: string, courseId: string) => {
             },
           },
         },
-        _count: { select: { enrollments: true } },
       },
     }),
     prisma.courseEnrollment.findFirst({ where: { studentId, courseId } }),
@@ -124,6 +135,9 @@ export const getCoursePreview = async (studentId: string, courseId: string) => {
 
   const lessons = course.modules.flatMap((module) => module.lessons);
   const video = previewVideoFor(lessons);
+  const enrolledStudents = await prisma.courseEnrollment
+    .count({ where: { courseId } })
+    .catch(() => 0);
 
   return {
     id: course.id,
@@ -139,7 +153,7 @@ export const getCoursePreview = async (studentId: string, courseId: string) => {
     lessonCount: lessons.length,
     totalLessons: lessons.length,
     completedLessons: 0,
-    enrolledStudents: course._count.enrollments,
+    enrolledStudents,
     isEnrolled: Boolean(enrollment),
     modules: course.modules.map((module) => ({
       id: module.id,
