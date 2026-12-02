@@ -77,14 +77,19 @@ class AppAnimatedIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return lucide.LucideAnimatedIcon(
-      icon: icon,
-      size: size,
-      color: color,
-      trigger: trigger,
-      controller: controller,
-      onTap: onTap,
-      strokeWidth: strokeWidth,
+    return SizedBox.square(
+      dimension: size,
+      child: Center(
+        child: lucide.LucideAnimatedIcon(
+          icon: icon,
+          size: size,
+          color: color,
+          trigger: trigger,
+          controller: controller,
+          onTap: onTap,
+          strokeWidth: strokeWidth,
+        ),
+      ),
     );
   }
 }
