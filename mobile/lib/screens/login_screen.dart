@@ -76,7 +76,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         child: SafeArea(
-          child: Center(
+          child: Align(
+            alignment: MediaQuery.sizeOf(context).width < 600
+                ? Alignment.topCenter
+                : Alignment.center,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: SingleChildScrollView(
