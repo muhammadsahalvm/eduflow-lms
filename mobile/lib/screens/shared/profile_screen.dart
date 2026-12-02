@@ -27,89 +27,188 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ScreenPadding(
       child: ListView(
         children: [
+          PageHero(
+            eyebrow: 'Your account',
+            title: 'Profile',
+            subtitle: 'Personal details, security and session settings.',
+          ),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.accent, AppColors.accent2],
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.hero),
+              boxShadow: AppShadows.lifted,
             ),
-            child: Column(
+            child: Stack(
               children: [
-                Avatar(
-                  widget.user.fullName,
-                  imageUrl: widget.user.profileImage,
-                  radius: 40,
+                Positioned(
+                  right: -28,
+                  top: -44,
+                  child: Container(
+                    width: 118,
+                    height: 118,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 14),
-                Text(widget.user.fullName, style: AppTextStyles.heading),
-                Text(
-                  widget.user.email,
-                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Avatar(
+                        widget.user.fullName,
+                        imageUrl: widget.user.profileImage,
+                        radius: 35,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.user.fullName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.title.copyWith(
+                              color: Colors.white,
+                              fontSize: 20,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.user.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption.copyWith(
+                              color: Colors.white.withValues(alpha: 0.88),
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              _roleLabel(widget.user.role).toUpperCase(),
+                              style: const TextStyle(
+                                fontFamily: AppFonts.display,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                StatusChip(widget.user.role),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.lg),
           const SectionHeader('Account details'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  InfoRow('Role', _roleLabel(widget.user.role)),
-                  InfoRow('Email', widget.user.email),
-                  InfoRow('Phone', widget.user.phone),
-                  InfoRow('Status', widget.user.status),
+          SoftCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            child: Column(
+              children: [
+                InfoRow('Role', _roleLabel(widget.user.role)),
+                const Divider(height: 1),
+                InfoRow('Email', widget.user.email),
+                const Divider(height: 1),
+                InfoRow('Phone', widget.user.phone),
+                const Divider(height: 1),
+                InfoRow('Status', widget.user.status),
+                if (widget.user.studentId != null) ...[
+                  const Divider(height: 1),
                   InfoRow('Student ID', widget.user.studentId),
+                ],
+                if (widget.user.mentorId != null) ...[
+                  const Divider(height: 1),
                   InfoRow('Mentor ID', widget.user.mentorId),
                 ],
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.lg),
           const SectionHeader('Settings'),
-          Card(
+          SoftCard(
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(
-                    Icons.lock_outline,
-                    color: AppColors.primary,
+                  leading: const IconBadge(
+                    icon: Icons.lock_outline_rounded,
+                    color: AppColors.accent,
+                    tint: AppColors.accentSoft,
+                    size: 38,
                   ),
                   title: const Text('Change password'),
                   subtitle: const Text('Requires your current password'),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.muted,
+                  ),
                   onTap: () => _showChangePassword(),
                 ),
                 if (!kReleaseMode) ...[
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(
-                      Icons.dns_outlined,
-                      color: AppColors.secondary,
+                    leading: const IconBadge(
+                      icon: Icons.dns_outlined,
+                      color: AppColors.chartBlue,
+                      tint: AppColors.infoSoft,
+                      size: 38,
                     ),
                     title: const Text('Server URL'),
                     subtitle: Text(context.read<Session>().api.baseUrl),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: AppColors.muted,
+                    ),
                     onTap: () => _showServerDialog(),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
             onPressed: _signingOut ? null : _confirmSignOut,
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded),
             label: Text(_signingOut ? 'Signing out…' : 'Sign out'),
-            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.negative,
+              side: const BorderSide(color: AppColors.negativeSoft),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Center(
             child: Text(
-              'EduFlow LMS, ${Fmt.date(DateTime.now())}',
-              style: AppTextStyles.caption,
+              'EduFlow LMS · ${Fmt.date(DateTime.now())}',
+              style: AppTextStyles.caption.copyWith(fontSize: 10.5),
             ),
           ),
         ],

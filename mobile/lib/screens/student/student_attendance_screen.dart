@@ -45,19 +45,34 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
         }
         final history = snapshot.data!;
         final records = history.records.take(_visible).toList();
+        final present = history.summary['PRESENT'] ?? 0;
+        final late = history.summary['LATE'] ?? 0;
+        final absent = history.summary['ABSENT'] ?? 0;
+
         return ScreenPadding(
           child: RefreshIndicator(
+            color: AppColors.accent,
+            backgroundColor: AppColors.surface,
             onRefresh: () async => _reload(),
             child: ListView(
               children: [
-                PageHero(
-                  eyebrow: 'Student progress',
-                  title: 'Attendance',
-                  subtitle: '${history.total} classes recorded',
+                Entrance(
+                  child: PageHero(
+                    eyebrow: 'Stay consistent',
+                    title: 'Attendance',
+                    subtitle: '${history.total} classes recorded so far.',
+                    action: PillTag(
+                      '${history.percent}%',
+                      icon: Icons.fact_check_outlined,
+                    ),
+                  ),
                 ),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                Entrance(
+                  delay: 60,
+                  child: SoftCard(
+                    gradient: const [Color(0xFFFFFFFF), Color(0xFFFFF4F9)],
+                    borderColor: AppColors.pink200,
+                    padding: const EdgeInsets.all(18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -66,40 +81,36 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
                           children: [
                             Text(
                               '${history.percent}%',
-                              style: AppTextStyles.heading.copyWith(
-                                fontSize: 38,
+                              style: AppTextStyles.display.copyWith(
+                                fontSize: 42,
+                                color: AppColors.accentDark,
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 8),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
                                 'attendance rate',
                                 style: AppTextStyles.caption,
                               ),
                             ),
+                            const Spacer(),
+                            const IconBadge(
+                              icon: Icons.verified_outlined,
+                              color: AppColors.accent,
+                              tint: AppColors.surface,
+                              size: 40,
+                            ),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: 14),
                         ProgressLine(history.percent, height: 10),
-                        const SizedBox(height: AppSpacing.lg),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
-                            _Count(
-                              '${history.summary['PRESENT'] ?? 0}',
-                              'present',
-                              AppColors.positive,
-                            ),
-                            _Count(
-                              '${history.summary['LATE'] ?? 0}',
-                              'late',
-                              AppColors.ink2,
-                            ),
-                            _Count(
-                              '${history.summary['ABSENT'] ?? 0}',
-                              'absent',
-                              AppColors.negative,
-                            ),
+                            _Count('$present', 'Present', AppColors.positive),
+                            _Count('$late', 'Late', AppColors.caution),
+                            _Count('$absent', 'Absent', AppColors.negative),
                           ],
                         ),
                       ],
@@ -107,8 +118,9 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                SectionHeader('History'),
-                Card(
+                const SectionHeader('History'),
+                SoftCard(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   child: history.records.isEmpty
                       ? const EmptyView(
                           'No attendance records',
@@ -122,31 +134,38 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
                             for (var i = 0; i < records.length; i++) ...[
                               if (i > 0) const Divider(height: 1),
                               ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.sm,
-                                    ),
-                                    border: Border.all(color: AppColors.line),
-                                  ),
-                                  child: const Icon(
-                                    Icons.event_available_outlined,
-                                    color: AppColors.ink2,
-                                    size: 18,
-                                  ),
+                                leading: IconBadge(
+                                  icon: _statusIcon(records[i].status),
+                                  color: _statusColor(records[i].status),
+                                  tint: _statusTint(records[i].status),
+                                  size: 38,
                                 ),
                                 title: Text(
                                   Fmt.date(records[i].date),
-                                  style: AppTextStyles.body.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                  style: AppTextStyles.bodyStrong.copyWith(
+                                    fontSize: 13.5,
                                   ),
                                 ),
                                 subtitle: records[i].remarks == null
-                                    ? null
-                                    : Text(records[i].remarks!),
+                                    ? Text(
+                                        Fmt.date(
+                                          records[i].date,
+                                          pattern: 'EEEE',
+                                        ),
+                                        style: AppTextStyles.caption.copyWith(
+                                          fontSize: 11.5,
+                                        ),
+                                      )
+                                    : Text(
+                                        records[i].remarks!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.caption.copyWith(
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
                                 trailing: StatusChip.status(records[i].status),
+                                dense: true,
                               ),
                             ],
                           ],
@@ -154,7 +173,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
                 ),
                 if (history.records.length > _pageSize)
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.center,
                     child: TextButton.icon(
                       onPressed: () => setState(() {
                         _visible = _visible >= history.records.length
@@ -183,6 +202,45 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
       },
     );
   }
+
+  static IconData _statusIcon(String status) {
+    switch (status.toUpperCase()) {
+      case 'PRESENT':
+        return Icons.check_rounded;
+      case 'LATE':
+        return Icons.schedule_rounded;
+      case 'ABSENT':
+        return Icons.close_rounded;
+      default:
+        return Icons.event_available_outlined;
+    }
+  }
+
+  static Color _statusColor(String status) {
+    switch (status.toUpperCase()) {
+      case 'PRESENT':
+        return AppColors.positive;
+      case 'LATE':
+        return AppColors.caution;
+      case 'ABSENT':
+        return AppColors.negative;
+      default:
+        return AppColors.ink2;
+    }
+  }
+
+  static Color _statusTint(String status) {
+    switch (status.toUpperCase()) {
+      case 'PRESENT':
+        return AppColors.positiveSoft;
+      case 'LATE':
+        return AppColors.cautionSoft;
+      case 'ABSENT':
+        return AppColors.negativeSoft;
+      default:
+        return AppColors.neutralSoft;
+    }
+  }
 }
 
 class _Count extends StatelessWidget {
@@ -195,8 +253,8 @@ class _Count extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Container(
-      margin: EdgeInsets.only(right: label == 'absent' ? 0 : 8),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      margin: EdgeInsets.only(right: label == 'Absent' ? 0 : 8),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -204,8 +262,19 @@ class _Count extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(value, style: AppTextStyles.section.copyWith(color: color)),
-          Text(label, style: AppTextStyles.caption),
+          Text(
+            value,
+            style: AppTextStyles.bodyStrong.copyWith(
+              fontSize: 19,
+              color: color,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(fontSize: 10.5),
+          ),
         ],
       ),
     ),

@@ -1,5 +1,6 @@
 import '../core/api_client.dart';
 import '../models/models.dart';
+import 'notifications_repository.dart';
 
 class Paged<T> {
   const Paged(this.items, {this.total = 0, this.page = 1, this.totalPages = 1});
@@ -10,7 +11,7 @@ class Paged<T> {
   final int totalPages;
 }
 
-class AdminRepository {
+class AdminRepository implements NotificationsRepository {
   AdminRepository(this._api);
 
   final ApiClient _api;
@@ -149,4 +150,18 @@ class AdminRepository {
         .map((item) => Notice.fromJson(item, contentKey: 'content'))
         .toList();
   }
+
+  @override
+  Future<List<Notice>> notifications() async {
+    final result = await _api.get('/admin/notifications', {'limit': 20});
+    return asMaps(result.data).map(Notice.fromJson).toList();
+  }
+
+  @override
+  Future<void> markNotificationRead(String id) =>
+      _api.patch('/admin/notifications/$id/read');
+
+  @override
+  Future<void> markAllNotificationsRead() =>
+      _api.patch('/admin/notifications/read-all');
 }

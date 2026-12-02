@@ -10,5 +10,6 @@ enum AppSection {
   courses,
   tasks,
   attendance,
+  fees,
   profile,
 }

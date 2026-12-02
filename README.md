@@ -37,20 +37,40 @@ vercel.json  Vercel config (React + Flutter web + API on one domain)
 render.yaml  Render blueprint (alternative production deploy)
 ```
 
-## Local development
-
-Prerequisites: Node.js >= 20, npm 10+, and a running MongoDB replica set
-(`rs0`) on `127.0.0.1:27017` (the Prisma MongoDB connector requires a replica
-set).
-
-```bash
-npm install                 # installs workspaces, runs prisma generate
-cp .env.example backend/.env   # adjust DATABASE_URL / secrets as needed
-npm run db:push             # create collections from the Prisma schema
-npm run db:seed             # optional: demo data
-npm run dev                 # backend :5000, frontend :5173
-```
-
+## Local development
+
+Prerequisites: Node.js >= 20, npm 10+, and a running MongoDB replica set
+(`rs0`) on `127.0.0.1:27017` (the Prisma MongoDB connector requires a replica
+set). If you do not have MongoDB, install Docker Desktop — the setup script
+starts a local replica set for you with `docker compose`.
+
+### One command for a fresh PC
+
+```bash
+git clone https://github.com/sanjayksanthosh/eduflow-lms.git
+cd eduflow-lms
+npm run setup:dev
+```
+
+`npm run setup:dev` installs the workspaces, creates `backend/.env` with
+generated JWT secrets, starts a local MongoDB replica set when the configured
+database is unreachable, syncs the Prisma schema, seeds the demo accounts, and
+launches the API + web app. Open http://localhost:5173.
+
+Use `npm run setup` if you only want the install and seed steps without
+starting the servers. Both commands are idempotent and accept `--skip-install`,
+`--skip-seed`, `--install` (force reinstall) and `--dev`.
+
+### Manual steps
+
+```bash
+npm install                    # installs workspaces, runs prisma generate
+cp .env.example backend/.env   # adjust DATABASE_URL / secrets as needed
+npm run db:push                # create collections from the Prisma schema
+npm run db:seed                # optional: demo data
+npm run dev                    # backend :5000, frontend :5173
+```
+
 Open http://localhost:5173. Swagger docs: http://localhost:5000/api/docs.
 
 Demo accounts (seeded):
@@ -63,8 +83,10 @@ Demo accounts (seeded):
 
 ### Scripts
 
-| Command           | Description                        |
-| ----------------- | ---------------------------------- |
+| Command           | Description                        |
+| ----------------- | ---------------------------------- |
+| `npm run setup`   | One-command install, env setup, schema sync and seed |
+| `npm run setup:dev` | Same as `setup`, then start both servers |
 | `npm run dev`     | Backend + frontend concurrently    |
 | `npm run build`   | Build backend (`tsc`) + frontend   |
 | `npm run start`   | Run the compiled backend           |

@@ -15,6 +15,7 @@ import * as reportService from '../services/report.service';
 import * as settingsService from '../services/settings.service';
 import { storeUpload } from '../services/upload.service';
 import { prisma } from '../config/prisma';
+import { USER_STATUS_LABELS } from '../constants/enums';
 import { exportCsv, exportExcel, exportPdf } from '../utils/export';
 
 // ---------------- Dashboard ----------------
@@ -50,7 +51,7 @@ export const setStudentStatus = asyncHandler(async (req: Request, res: Response)
   const result = await studentService.updateStudentStatus(req.params.id, req.body.status);
   res.json({
     success: true,
-    message: `Student ${result.status === 'SUSPENDED' ? 'suspended' : 'activated'}.`,
+    message: `Student marked ${(USER_STATUS_LABELS[result.status] ?? result.status).toLowerCase()}.`,
     data: result,
   });
 });
@@ -306,9 +307,16 @@ export const deleteLesson = asyncHandler(async (req: Request, res: Response) => 
 
 export const uploadLessonFile = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) throw ApiError.badRequest('No file provided.');
-  const file = await storeUpload(req.file, 'lesson-files');
-  const lesson = await courseService.attachLessonFile(req.params.id, file);
-  res.json({ success: true, message: 'File attached.', data: lesson });
+  const isVideo = req.file.mimetype.startsWith('video/');
+  const file = await storeUpload(req.file, isVideo ? 'lesson-videos' : 'lesson-files');
+  const lesson = isVideo
+    ? await courseService.attachLessonVideo(req.params.id, file)
+    : await courseService.attachLessonFile(req.params.id, file);
+  res.json({
+    success: true,
+    message: isVideo ? 'Video uploaded.' : 'File attached.',
+    data: lesson,
+  });
 });
 
 // ---------------- Attendance ----------------

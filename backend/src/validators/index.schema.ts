@@ -3,9 +3,18 @@ import {
   ATTENDANCE_STATUS,
   BATCH_STATUS,
   GENDERS,
+  MODULE_KIND,
   PAYMENT_METHODS,
   USER_STATUS,
 } from '../constants/enums';
+
+const moduleKindSchema = z.enum([
+  MODULE_KIND.STANDARD,
+  MODULE_KIND.PROJECT_PRESENTATION,
+  MODULE_KIND.MOCK_INTERVIEW,
+  MODULE_KIND.CAREER_EVALUATION,
+  MODULE_KIND.INTERNSHIP,
+]);
 
 export const objectIdSchema = z.string().min(1, 'ID is required');
 
@@ -28,6 +37,12 @@ export const createStudentSchema = z
     fullName: z.string().trim().min(1, 'Full name is required'),
     email: z.string().trim().toLowerCase().email('A valid email is required'),
     password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+    // Optional custom student ID (admission number). Auto-generated when omitted.
+    admissionNumber: z
+      .string()
+      .trim()
+      .max(40, 'Student ID must be 40 characters or fewer')
+      .optional(),
     phone: z.string().trim().optional(),
     address: z.string().optional(),
     gender: z.enum([GENDERS.MALE, GENDERS.FEMALE, GENDERS.OTHER]).optional(),
@@ -45,6 +60,12 @@ export const createStudentSchema = z
 
 export const updateStudentSchema = z.object({
   fullName: z.string().trim().min(1).optional(),
+  admissionNumber: z
+    .string()
+    .trim()
+    .min(1, 'Student ID cannot be empty')
+    .max(40, 'Student ID must be 40 characters or fewer')
+    .optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
   gender: z.enum([GENDERS.MALE, GENDERS.FEMALE, GENDERS.OTHER]).optional(),
@@ -52,10 +73,17 @@ export const updateStudentSchema = z.object({
   parentName: z.string().optional(),
   parentPhone: z.string().optional(),
   emergencyContact: z.string().optional(),
+  batchId: z.string().optional(),
 });
 
 export const studentStatusSchema = z.object({
-  status: z.enum([USER_STATUS.ACTIVE, USER_STATUS.SUSPENDED, USER_STATUS.INACTIVE]),
+  status: z.enum([
+    USER_STATUS.ACTIVE,
+    USER_STATUS.ON_HOLD,
+    USER_STATUS.DISCONTINUED,
+    USER_STATUS.SUSPENDED,
+    USER_STATUS.INACTIVE,
+  ]),
 });
 
 export const assignBatchSchema = z.object({
@@ -201,6 +229,7 @@ export const createModuleSchema = z.object({
   title: z.string().trim().min(1, 'Module title is required'),
   description: z.string().optional(),
   order: z.coerce.number().int().min(0).optional(),
+  kind: moduleKindSchema.optional(),
 });
 
 export const updateModuleSchema = createModuleSchema.partial();
@@ -217,6 +246,9 @@ export const createLessonSchema = z.object({
   title: z.string().trim().min(1, 'Lesson title is required'),
   description: z.string().optional(),
   videoUrl: videoUrlField,
+  attachmentUrl: z.string().trim().optional(),
+  attachmentName: z.string().trim().optional(),
+  contentType: z.string().trim().optional(),
   duration: z.coerce.number().int().min(0).optional(),
   order: z.coerce.number().int().min(0).optional(),
   isPublished: z.boolean().optional(),

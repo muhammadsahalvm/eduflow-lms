@@ -75,7 +75,39 @@ Production demo data created during QA:
 
 ---
 
-## 3. Secrets and external access — NOT in Git
+## 3. Fresh PC quick start (web + API in one command)
+
+Prerequisites on the new machine: Node.js 20+ and npm 10+. If MongoDB is not
+already running, install Docker Desktop; the setup script starts a local
+replica set automatically.
+
+```bash
+git clone https://github.com/sanjayksanthosh/eduflow-lms.git
+cd eduflow-lms
+npm run setup:dev
+```
+
+`npm run setup:dev` does the following and is safe to re-run:
+
+1. Verifies the Node.js version.
+2. Creates `backend/.env` from `.env.example` and generates unique JWT secrets.
+3. Installs the backend + frontend workspaces (`npm install`).
+4. Generates the Prisma client.
+5. Syncs the schema (`npm run db:push`); if the configured database is
+   unreachable and Docker exists, it runs `docker compose up -d` and points
+   `DATABASE_URL` at the local replica set.
+6. Seeds the demo accounts.
+7. Starts the API on `:5000` and the React app on `:5173`.
+
+Run `npm run setup` for install/seed only, then `npm run dev` to start later.
+Both accept `--skip-install`, `--skip-seed`, `--install` and `--dev`.
+
+Flutter mobile is separate: see `README.md` → "Flutter app" and pass the API URL
+with `--dart-define=EDUFLOW_API_URL=http://localhost:5000/api`.
+
+---
+
+## 4. Secrets and external access — NOT in Git
 
 The clone will contain code, docs, and the prebuilt Flutter bundle. It will
 **not** contain live credentials. To run/deploy, obtain these from your own
@@ -138,7 +170,10 @@ Node.js 20+ installation.
 
 ---
 
-## 4. Clone and local development
+## 5. Clone and local development
+
+Quick path: `npm run setup` (or `npm run setup:dev`) as described in section 3.
+The manual equivalent is:
 
 ```bash
 git clone https://github.com/sanjayksanthosh/eduflow-lms.git
@@ -171,7 +206,7 @@ Release builds hide the dev-only demo account chips and server URL editor.
 
 ---
 
-## 5. Production deploy from any PC
+## 6. Production deploy from any PC
 
 Vercel does **not** install Flutter. The production Flutter bundle is committed
 at `mobile/build/web-prod`, built with:
@@ -220,7 +255,7 @@ Expected: health `200` with `"database":"up"`, React `200 text/html`, Flutter
 
 ---
 
-## 6. Architecture and product decisions
+## 7. Architecture and product decisions
 
 - One Vercel project serves React, Flutter web, and Express on one origin.
 - Flutter web uses `<base href="/mobile/">`, so the API URL must be absolute:
@@ -267,7 +302,7 @@ Key files:
 
 ---
 
-## 7. Verified role flows
+## 8. Verified role flows
 
 ### Admin
 
@@ -313,7 +348,7 @@ Key files:
 
 ---
 
-## 8. Flutter web / iOS notes
+## 9. Flutter web / iOS notes
 
 - Flutter web production bundle: `mobile/build/web-prod`.
 - Dev build output: `mobile/build/web` (ignored by Git).
@@ -334,7 +369,7 @@ Key files:
 
 ---
 
-## 9. Final validated state before handoff
+## 10. Final validated state before handoff
 
 - `dart format lib` — clean.
 - `flutter analyze` — `No issues found!`.

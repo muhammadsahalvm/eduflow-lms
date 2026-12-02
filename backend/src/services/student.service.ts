@@ -13,6 +13,7 @@ interface CreateStudentInput {
   fullName: string;
   email: string;
   password?: string;
+  admissionNumber?: string;
   phone?: string;
   address?: string;
   gender?: string;
@@ -108,7 +109,31 @@ export const studentList = async (query: Record<string, unknown>) => {
 export const generateAdmissionNumber = async (): Promise<string> => {
   const year = new Date().getFullYear();
   const count = await prisma.student.count();
-  return `EDF-${year}-${String(count + 1).padStart(4, '0')}`;
+  const base = count + 1;
+
+  // Deletions can make `count + 1` collide with an existing admission number,
+  // so walk forward until a free slot is found.
+  for (let offset = 0; offset < 10000; offset += 1) {
+    const candidate = `EDF-${year}-${String(base + offset).padStart(4, '0')}`;
+    const exists = await prisma.student.findUnique({ where: { admissionNumber: candidate } });
+    if (!exists) return candidate;
+  }
+
+  return `EDF-${year}-${Date.now()}`;
+};
+
+const resolveAdmissionNumber = async (requested?: string): Promise<string> => {
+  const custom = requested?.trim();
+  if (!custom) return generateAdmissionNumber();
+
+  const existing = await prisma.student.findUnique({
+    where: { admissionNumber: custom },
+  });
+  if (existing) {
+    throw ApiError.conflict('A student with this student ID already exists.');
+  }
+
+  return custom;
 };
 
 export const createStudent = async (input: CreateStudentInput) => {
@@ -130,7 +155,7 @@ export const createStudent = async (input: CreateStudentInput) => {
   if (!password) {
     throw ApiError.badRequest('Phone number is required — it is used as the initial password.');
   }
-  const admissionNumber = await generateAdmissionNumber();
+  const admissionNumber = await resolveAdmissionNumber(input.admissionNumber);
   const { firstName, lastName } = splitFullName(input.fullName);
 
   const user = await prisma.user.create({
@@ -274,7 +299,21 @@ export const updateStudent = async (studentId: string, input: Record<string, unk
     address: input.address as string | undefined,
   };
 
+  let admissionNumber: string | undefined;
+  if (input.admissionNumber !== undefined) {
+    const requested = (input.admissionNumber as string).trim();
+    if (!requested) throw ApiError.badRequest('Student ID cannot be empty.');
+    if (requested !== student.admissionNumber) {
+      const clash = await prisma.student.findUnique({
+        where: { admissionNumber: requested },
+      });
+      if (clash) throw ApiError.conflict('A student with this student ID already exists.');
+      admissionNumber = requested;
+    }
+  }
+
   const studentData = {
+    admissionNumber,
     parentName: input.parentName as string | undefined,
     parentPhone: input.parentPhone as string | undefined,
     emergencyContact: input.emergencyContact as string | undefined,
@@ -303,13 +342,34 @@ export const updateStudentStatus = async (studentId: string, status: string) => 
     data: { status },
   });
 
+  const copy: Record<string, { title: string; body: string }> = {
+    ACTIVE: {
+      title: 'Account active',
+      body: 'Your account has been reactivated. You can sign in again.',
+    },
+    ON_HOLD: {
+      title: 'Account on hold',
+      body: 'Your account is temporarily on hold. Contact your administrator for details.',
+    },
+    DISCONTINUED: {
+      title: 'Account discontinued',
+      body: 'Your enrolment has been discontinued. Contact your administrator if this is unexpected.',
+    },
+    SUSPENDED: {
+      title: 'Account suspended',
+      body: 'Your account has been suspended. Contact your administrator.',
+    },
+    INACTIVE: {
+      title: 'Account inactive',
+      body: 'Your account is inactive. Contact your administrator.',
+    },
+  };
+  const message = copy[status] ?? copy.INACTIVE;
+
   await createNotification({
     userId: user.id,
-    title: status === 'SUSPENDED' ? 'Account suspended' : 'Account active',
-    body:
-      status === 'SUSPENDED'
-        ? 'Your account has been suspended. Contact your administrator.'
-        : 'Your account has been reactivated.',
+    title: message.title,
+    body: message.body,
     type: 'SYSTEM',
     link: '/',
   });

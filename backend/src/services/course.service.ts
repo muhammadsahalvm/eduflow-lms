@@ -5,7 +5,7 @@ import { getPagination, buildSearchFilter } from '../utils/pagination';
 import { normalizeVideoUrl } from '../utils/videoUrl';
 import { notifyMany } from './notification.service';
 import { logActivity } from './activity.service';
-import { ACTIVITY_TYPE } from '../constants/enums';
+import { ACTIVITY_TYPE, CAREER_MILESTONES, MODULE_KIND } from '../constants/enums';
 
 export const courseList = async (query: Record<string, unknown>) => {
   const { page, limit, skip, sortOrder } = getPagination(query);
@@ -28,12 +28,58 @@ export const courseList = async (query: Record<string, unknown>) => {
     }),
   ]);
 
-  return { data: courses, meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 } };
+  // Backfill the career stages for courses that predate them, then correct the
+  // module counts so the table reflects what the admin will see on open.
+  const created = await Promise.all(courses.map((course) => ensureCareerMilestones(course.id)));
+  const moduleCounts = await Promise.all(
+    courses.map((course) => prisma.module.count({ where: { courseId: course.id } }))
+  );
+
+  return {
+    data: courses.map((course, index) => ({
+      ...course,
+      _count: {
+        ...course._count,
+        modules: created[index] ? moduleCounts[index] : course._count.modules,
+      },
+    })),
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
+  };
 };
 
 const previewVideoFor = (lessons: { videoUrl: string | null }[]) => {
   const lessonWithVideo = lessons.find((lesson) => Boolean(lesson.videoUrl));
   return normalizeVideoUrl(lessonWithVideo?.videoUrl);
+};
+
+/**
+ * Every course finishes with the same four career stages. They are created
+ * automatically so admins can simply add lesson videos/files inside them.
+ * Returns true when at least one stage had to be created.
+ */
+export const ensureCareerMilestones = async (courseId: string): Promise<boolean> => {
+  const existing = await prisma.module.findMany({
+    where: { courseId, kind: { in: CAREER_MILESTONES.map((item) => item.kind) } },
+    select: { kind: true },
+  });
+  const existingKinds = new Set(existing.map((module) => module.kind));
+  const missing = CAREER_MILESTONES.filter((item) => !existingKinds.has(item.kind));
+  if (missing.length === 0) return false;
+
+  await prisma.$transaction(
+    missing.map((item) =>
+      prisma.module.create({
+        data: {
+          courseId,
+          title: item.title,
+          description: item.description,
+          kind: item.kind,
+          order: 1000 + CAREER_MILESTONES.findIndex((entry) => entry.kind === item.kind),
+        },
+      })
+    )
+  );
+  return true;
 };
 
 /**
@@ -237,7 +283,7 @@ export const createCourse = async (input: Record<string, unknown>) => {
   });
   if (existing) throw ApiError.conflict('A course with this code or title already exists.');
 
-  return prisma.course.create({
+  const course = await prisma.course.create({
     data: {
       title: input.title as string,
       code: input.code as string,
@@ -246,9 +292,13 @@ export const createCourse = async (input: Record<string, unknown>) => {
       color: (input.color as string) ?? '#6366f1',
     },
   });
+
+  await ensureCareerMilestones(course.id);
+  return course;
 };
 
 export const getCourse = async (courseId: string) => {
+  await ensureCareerMilestones(courseId);
   const course = await prisma.course.findUnique({
     where: { id: courseId },
     include: {
@@ -312,14 +362,26 @@ export const createModule = async (courseId: string, input: Record<string, unkno
   const course = await prisma.course.findUnique({ where: { id: courseId } });
   if (!course) throw ApiError.notFound('Course not found.');
 
-  const moduleCount = await prisma.module.count({ where: { courseId } });
+  const kind = (input.kind as string) ?? MODULE_KIND.STANDARD;
+  if (kind !== MODULE_KIND.STANDARD) {
+    const duplicate = await prisma.module.findFirst({ where: { courseId, kind } });
+    if (duplicate) throw ApiError.conflict('This career stage already exists on the course.');
+  }
+
+  const standardCount = await prisma.module.count({
+    where: { courseId, kind: MODULE_KIND.STANDARD },
+  });
+  const milestoneIndex = CAREER_MILESTONES.findIndex((item) => item.kind === kind);
 
   return prisma.module.create({
     data: {
       courseId,
       title: input.title as string,
       description: (input.description as string) ?? undefined,
-      order: (input.order as number) ?? moduleCount + 1,
+      kind,
+      order:
+        (input.order as number) ??
+        (kind === MODULE_KIND.STANDARD ? standardCount + 1 : 1000 + Math.max(milestoneIndex, 0)),
     },
   });
 };
@@ -328,11 +390,25 @@ export const updateModule = async (moduleId: string, input: Record<string, unkno
   const module = await prisma.module.findUnique({ where: { id: moduleId } });
   if (!module) throw ApiError.notFound('Module not found.');
 
+  const kind = input.kind as string | undefined;
+  if (kind && kind !== module.kind) {
+    if ((module.kind ?? MODULE_KIND.STANDARD) !== MODULE_KIND.STANDARD) {
+      throw ApiError.badRequest('Career stage types cannot be changed.');
+    }
+    if (kind !== MODULE_KIND.STANDARD) {
+      const duplicate = await prisma.module.findFirst({
+        where: { courseId: module.courseId, kind },
+      });
+      if (duplicate) throw ApiError.conflict('This career stage already exists on the course.');
+    }
+  }
+
   return prisma.module.update({
     where: { id: moduleId },
     data: {
       title: input.title as string | undefined,
       description: input.description as string | undefined,
+      kind,
       order: input.order as number | undefined,
     },
   });
@@ -341,6 +417,11 @@ export const updateModule = async (moduleId: string, input: Record<string, unkno
 export const deleteModule = async (moduleId: string) => {
   const module = await prisma.module.findUnique({ where: { id: moduleId } });
   if (!module) throw ApiError.notFound('Module not found.');
+  if ((module.kind ?? MODULE_KIND.STANDARD) !== MODULE_KIND.STANDARD) {
+    throw ApiError.badRequest(
+      'Career stages are part of every course and cannot be deleted. Remove individual lessons instead.'
+    );
+  }
   await prisma.moduleAccessOverride.deleteMany({ where: { moduleId } });
   return prisma.module.delete({ where: { id: moduleId } });
 };
@@ -359,6 +440,9 @@ export const createLesson = async (moduleId: string, input: Record<string, unkno
       description: (input.description as string) ?? undefined,
       videoUrl: video.url ?? undefined,
       videoProvider: video.provider,
+      attachmentUrl: (input.attachmentUrl as string) ?? undefined,
+      attachmentName: (input.attachmentName as string) ?? undefined,
+      contentType: (input.contentType as string) ?? undefined,
       duration: (input.duration as number) ?? 0,
       order: (input.order as number) ?? lessonCount + 1,
       isPublished: (input.isPublished as boolean) ?? true,
@@ -379,9 +463,16 @@ export const updateLesson = async (lessonId: string, input: Record<string, unkno
       title: input.title as string | undefined,
       description: input.description as string | undefined,
       ...(hasVideo ? { videoUrl: video.url, videoProvider: video.provider } : {}),
-      attachmentUrl: input.attachmentUrl as string | undefined,
-      attachmentName: input.attachmentName as string | undefined,
-      contentType: input.contentType as string | undefined,
+      // An empty string clears the attachment (used by the admin "Remove" toggle).
+      ...(input.attachmentUrl !== undefined
+        ? { attachmentUrl: (input.attachmentUrl as string) || null }
+        : {}),
+      ...(input.attachmentName !== undefined
+        ? { attachmentName: (input.attachmentName as string) || null }
+        : {}),
+      ...(input.contentType !== undefined
+        ? { contentType: (input.contentType as string) || null }
+        : {}),
       duration: input.duration as number | undefined,
       order: input.order as number | undefined,
       isPublished: input.isPublished as boolean | undefined,
@@ -408,6 +499,23 @@ export const attachLessonFile = async (
       attachmentUrl: file.url,
       attachmentName: file.name,
       contentType: file.contentType,
+    },
+  });
+};
+
+export const attachLessonVideo = async (
+  lessonId: string,
+  file: { url: string; name: string; contentType: string; size: number }
+) => {
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
+  if (!lesson) throw ApiError.notFound('Lesson not found.');
+
+  const video = normalizeVideoUrl(file.url);
+  return prisma.lesson.update({
+    where: { id: lessonId },
+    data: {
+      videoUrl: video.url,
+      videoProvider: video.provider,
     },
   });
 };

@@ -183,6 +183,9 @@ model Module {
   courseId    String   @db.ObjectId
   title       String
   description String?
+  /// STANDARD for teaching modules, or one of the career milestone kinds that
+  /// every course ends with (project presentation, mock interview, etc.).
+  kind        String   @default("STANDARD")
   order       Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

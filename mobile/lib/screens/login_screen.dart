@@ -59,14 +59,30 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final busy = context.watch<Session>().busy;
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: _form(busy: busy),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.pink100,
+              AppColors.background,
+              AppColors.background,
+            ],
+            stops: [0, 0.45, 1],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
+                child: _form(busy: busy),
+              ),
             ),
           ),
         ),
@@ -78,64 +94,143 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BrandMark(height: 28),
-        const SizedBox(height: 28),
-        const Text('Sign in', style: AppTextStyles.heading),
-        const SizedBox(height: 6),
-        const Text(
-          'Use your EduFlow account to open the workspace for your role.',
-          style: AppTextStyles.body,
+        const Row(
+          children: [
+            EduFlowLockup(markSize: 44),
+            Spacer(),
+            PillTag('Academy OS', icon: Icons.auto_awesome_rounded),
+          ],
         ),
-        const SizedBox(height: 28),
-        TextField(
-          controller: _identifier,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'Email or phone',
-            prefixIcon: Icon(Icons.mail_outline),
-          ),
+        const SizedBox(height: 36),
+        Text(
+          'Welcome\nback.',
+          style: AppTextStyles.display.copyWith(fontSize: 38, height: 1.05),
         ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _password,
-          obscureText: _obscure,
-          onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(
-            labelText: 'Password',
-            prefixIcon: const Icon(Icons.lock_outline),
-            suffixIcon: IconButton(
-              tooltip: _obscure ? 'Show password' : 'Hide password',
-              icon: Icon(
-                _obscure
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+        const SizedBox(height: 10),
+        Text(
+          'Sign in to open the workspace built for your role.',
+          style: AppTextStyles.body.copyWith(color: AppColors.muted),
+        ),
+        const SizedBox(height: 26),
+        SoftCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _identifier,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: 'Email or phone',
+                  prefixIcon: Icon(Icons.mail_outline),
+                ),
               ),
-              onPressed: () => setState(() => _obscure = !_obscure),
-            ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _password,
+                obscureText: _obscure,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: _obscure ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: 'Sign in',
+                busy: busy,
+                onPressed: _submit,
+                icon: Icons.arrow_forward_rounded,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        PrimaryButton(label: 'Sign in', busy: busy, onPressed: _submit),
         if (showDevLoginControls) ...[
           const SizedBox(height: 24),
-          const Divider(height: 1),
-          const SizedBox(height: 20),
-          const Text('Demo accounts', style: AppTextStyles.caption),
-          const SizedBox(height: 10),
+          Row(
+            children: [
+              Text(
+                'DEMO ACCOUNTS',
+                style: AppTextStyles.micro.copyWith(fontSize: 9.5),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(child: Divider(height: 1)),
+            ],
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (var i = 0; i < demos.length; i++)
-                ActionChip(
-                  label: Text(demos[i].$1),
-                  onPressed: () => _fillDemo(i),
+                _DemoChip(
+                  label: demos[i].$1,
+                  onTap: () => _fillDemo(i),
                 ),
             ],
           ),
+          const SizedBox(height: 18),
+          Center(
+            child: Text(
+              'EduFlow · A Square Technologies',
+              style: AppTextStyles.caption.copyWith(fontSize: 10.5),
+            ),
+          ),
         ],
       ],
+    );
+  }
+}
+
+class _DemoChip extends StatelessWidget {
+  const _DemoChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: AppColors.pink200),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.person_outline_rounded,
+              size: 14,
+              color: AppColors.accent,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
