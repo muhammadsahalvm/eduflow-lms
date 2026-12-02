@@ -131,7 +131,8 @@ class SoftCard extends StatelessWidget {
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     this.color = AppColors.accent,
     this.tint = AppColors.accentSoft,
     this.size = 40,
@@ -139,7 +140,8 @@ class IconBadge extends StatelessWidget {
     this.iconSize = 20,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final Color color;
   final Color tint;
   final double size;
@@ -155,7 +157,7 @@ class IconBadge extends StatelessWidget {
         color: tint,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Icon(icon, color: color, size: iconSize),
+      child: iconWidget ?? Icon(icon, color: color, size: iconSize),
     );
   }
 }
@@ -314,7 +316,8 @@ class StatCard extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     this.color = AppColors.accent,
     this.tint = AppColors.accentSoft,
     this.hint,
@@ -323,7 +326,8 @@ class StatCard extends StatelessWidget {
 
   final String label;
   final String value;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final Color color;
   final Color tint;
   final String? hint;
@@ -351,7 +355,13 @@ class StatCard extends StatelessWidget {
                   ),
                 ),
               ),
-              IconBadge(icon: icon, color: color, tint: tint, size: 34),
+              IconBadge(
+                icon: icon,
+                iconWidget: iconWidget,
+                color: color,
+                tint: tint,
+                size: 34,
+              ),
             ],
           ),
           const Spacer(),
@@ -574,12 +584,14 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.icon,
+    this.iconWidget,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
   final IconData? icon;
+  final Widget? iconWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -593,12 +605,13 @@ class PrimaryButton extends StatelessWidget {
             ),
           )
         : Text(label);
-    if (icon == null || busy) {
+    final leading = iconWidget ?? (icon != null ? Icon(icon, size: 18) : null);
+    if (leading == null || busy) {
       return FilledButton(onPressed: busy ? null : onPressed, child: child);
     }
     return FilledButton.icon(
       onPressed: busy ? null : onPressed,
-      icon: Icon(icon, size: 18),
+      icon: leading,
       label: Text(label),
     );
   }
@@ -723,6 +736,7 @@ class EmptyView extends StatelessWidget {
     super.key,
     this.message,
     this.icon = Icons.inbox_outlined,
+    this.iconWidget,
     this.action,
     this.compact = false,
   });
@@ -730,6 +744,7 @@ class EmptyView extends StatelessWidget {
   final String title;
   final String? message;
   final IconData icon;
+  final Widget? iconWidget;
   final Widget? action;
   final bool compact;
 
@@ -742,6 +757,7 @@ class EmptyView extends StatelessWidget {
           children: [
             IconBadge(
               icon: icon,
+              iconWidget: iconWidget,
               color: AppColors.accent,
               tint: AppColors.accentSoft,
               size: 34,
@@ -771,6 +787,7 @@ class EmptyView extends StatelessWidget {
           children: [
             IconBadge(
               icon: icon,
+              iconWidget: iconWidget,
               color: AppColors.accent,
               tint: AppColors.accentSoft,
               size: 64,
@@ -862,9 +879,7 @@ class ClassSlotCard extends StatelessWidget {
                 Text(
                   [
                     slot.courseTitle,
-                    slot.batchCode.isNotEmpty
-                        ? slot.batchCode
-                        : slot.day ?? '',
+                    slot.batchCode.isNotEmpty ? slot.batchCode : slot.day ?? '',
                   ].where((part) => part.isNotEmpty).join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -913,14 +928,16 @@ class QuickActionTile extends StatelessWidget {
   const QuickActionTile({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.onTap,
     this.color = AppColors.accent,
     this.tint = AppColors.accentSoft,
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final VoidCallback onTap;
   final Color color;
   final Color tint;
@@ -941,7 +958,7 @@ class QuickActionTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.surface, width: 2),
             ),
-            child: Icon(icon, color: color, size: 23),
+            child: iconWidget ?? Icon(icon, color: color, size: 23),
           ),
           const SizedBox(height: 8),
           Text(
@@ -987,16 +1004,10 @@ class MiniStat extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           value,
-          style: AppTextStyles.bodyStrong.copyWith(
-            fontSize: 16,
-            color: color,
-          ),
+          style: AppTextStyles.bodyStrong.copyWith(fontSize: 16, color: color),
         ),
         if (hint != null)
-          Text(
-            hint!,
-            style: AppTextStyles.caption.copyWith(fontSize: 10.5),
-          ),
+          Text(hint!, style: AppTextStyles.caption.copyWith(fontSize: 10.5)),
       ],
     );
   }
@@ -1010,12 +1021,14 @@ class PillTag extends StatelessWidget {
     this.color = AppColors.accent,
     this.tint = AppColors.accentSoft,
     this.icon,
+    this.iconWidget,
   });
 
   final String label;
   final Color color;
   final Color tint;
   final IconData? icon;
+  final Widget? iconWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -1028,8 +1041,8 @@ class PillTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+          if (iconWidget != null || icon != null) ...[
+            iconWidget ?? Icon(icon, size: 13, color: color),
             const SizedBox(width: 5),
           ],
           Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/lucide.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -128,7 +129,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                               child: _MentorMetric(
                                 '$studentCount',
                                 'My students',
-                                icon: Icons.school_outlined,
+                                iconWidget: const AppAnimatedIcon(
+                                  AppIcons.users,
+                                  size: 17,
+                                  color: AppColors.accent,
+                                  trigger: AnimationTrigger.manual,
+                                ),
                                 color: AppColors.accent,
                                 tint: AppColors.accentSoft,
                               ),
@@ -138,7 +144,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                               child: _MentorMetric(
                                 '$batchCount',
                                 'Batches',
-                                icon: Icons.groups_outlined,
+                                iconWidget: const AppAnimatedIcon(
+                                  AppIcons.layers,
+                                  size: 17,
+                                  color: AppColors.chartBlue,
+                                  trigger: AnimationTrigger.manual,
+                                ),
                                 color: AppColors.chartBlue,
                                 tint: AppColors.infoSoft,
                               ),
@@ -148,7 +159,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                               child: _MentorMetric(
                                 '$completion%',
                                 'Completion',
-                                icon: Icons.trending_up_rounded,
+                                iconWidget: const AppAnimatedIcon(
+                                  AppIcons.chart,
+                                  size: 17,
+                                  color: AppColors.chartMint,
+                                  trigger: AnimationTrigger.manual,
+                                ),
                                 color: AppColors.chartMint,
                                 tint: AppColors.positiveSoft,
                               ),
@@ -184,7 +200,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                           const EmptyView(
                             'No batches assigned',
                             message: 'Your batches will appear here.',
-                            icon: Icons.groups_outlined,
+                            iconWidget: AppAnimatedIcon(
+                              AppIcons.layers,
+                              size: 17,
+                              color: AppColors.accent,
+                              trigger: AnimationTrigger.manual,
+                            ),
                             compact: true,
                           )
                         else
@@ -197,8 +218,7 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                               progress: data.progress[i],
                               onTap: () {
                                 final matches = data.batches.where(
-                                  (item) =>
-                                      item.name == data.progress[i].title,
+                                  (item) => item.name == data.progress[i].title,
                                 );
                                 if (matches.isNotEmpty) {
                                   _openBatch(matches.first.id);
@@ -220,7 +240,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                         child: _ActionPill(
                           label: 'Mark attendance',
                           value: '$todayAttendance today',
-                          icon: Icons.fact_check_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.calendar,
+                            size: 18,
+                            color: AppColors.chartBlue,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           color: AppColors.chartBlue,
                           tint: AppColors.infoSoft,
                           onTap: () => _go(AppSection.attendance),
@@ -231,7 +256,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                         child: _ActionPill(
                           label: 'Review tasks',
                           value: '$pendingReviews pending',
-                          icon: Icons.rate_review_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.tasks,
+                            size: 18,
+                            color: AppColors.chartOrange,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           color: AppColors.chartOrange,
                           tint: AppColors.cautionSoft,
                           onTap: () => _go(AppSection.tasks),
@@ -252,7 +282,12 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                       ? const EmptyView(
                           'No sessions today',
                           message: 'Scheduled classes will appear here.',
-                          icon: Icons.event_available_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.calendar,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -418,11 +453,7 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                         )
                       : Column(
                           children: [
-                            for (
-                              var i = 0;
-                              i < announcements.length;
-                              i++
-                            ) ...[
+                            for (var i = 0; i < announcements.length; i++) ...[
                               if (i > 0) const Divider(height: 1),
                               ListTile(
                                 leading: const IconBadge(
@@ -466,14 +497,14 @@ class _MentorMetric extends StatelessWidget {
   const _MentorMetric(
     this.value,
     this.label, {
-    required this.icon,
+    this.iconWidget,
     required this.color,
     required this.tint,
   });
 
   final String value;
   final String label;
-  final IconData icon;
+  final Widget? iconWidget;
   final Color color;
   final Color tint;
 
@@ -483,12 +514,9 @@ class _MentorMetric extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconBadge(icon: icon, color: color, tint: tint, size: 32),
+        IconBadge(iconWidget: iconWidget, color: color, tint: tint, size: 32),
         const SizedBox(height: 8),
-        Text(
-          value,
-          style: AppTextStyles.number.copyWith(fontSize: 24),
-        ),
+        Text(value, style: AppTextStyles.number.copyWith(fontSize: 24)),
         const SizedBox(height: 1),
         Text(
           label,
@@ -592,7 +620,7 @@ class _ActionPill extends StatelessWidget {
   const _ActionPill({
     required this.label,
     required this.value,
-    required this.icon,
+    this.iconWidget,
     required this.color,
     required this.tint,
     required this.onTap,
@@ -600,7 +628,7 @@ class _ActionPill extends StatelessWidget {
 
   final String label;
   final String value;
-  final IconData icon;
+  final Widget? iconWidget;
   final Color color;
   final Color tint;
   final VoidCallback onTap;
@@ -612,7 +640,7 @@ class _ActionPill extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          IconBadge(icon: icon, color: color, tint: tint, size: 36),
+          IconBadge(iconWidget: iconWidget, color: color, tint: tint, size: 36),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

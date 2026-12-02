@@ -21,6 +21,10 @@ All notable changes to EduFlow LMS.
 - Lesson video and file uploads for admins (MP4 up to 200 MB, Drive/YouTube
   links, PDFs/documents/images). Students can watch the video and open the
   attachment lesson by lesson on web and mobile.
+- Animated Lucide icons (`flutter_lucide_animated`) across the mobile app:
+  role navigation tabs animate on selection, and login, dashboard stats,
+  quick actions, lesson rows, empty states and notifications use themed
+  animated icons.
 
 ### Changed
 - Student course pages now play admin-uploaded videos inline and list the

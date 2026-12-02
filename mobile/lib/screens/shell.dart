@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/brand.dart';
+import '../core/lucide.dart';
 import '../core/motion.dart';
 import '../core/navigation.dart';
 import '../core/theme.dart';
@@ -43,7 +44,7 @@ class _Tab {
 
   final AppSection section;
   final String label;
-  final IconData icon;
+  final LucideAnimatedIconData icon;
   final Widget child;
 }
 
@@ -133,7 +134,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Overview',
-            Icons.dashboard_outlined,
+            AppIcons.home,
             AdminHomeScreen(
               user: user,
               repo: repositories.admin,
@@ -143,19 +144,19 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.students,
             'Students',
-            Icons.school_outlined,
+            AppIcons.users,
             AdminStudentsScreen(repo: repositories.admin),
           ),
           _Tab(
             AppSection.mentors,
             'Mentors',
-            Icons.group_outlined,
+            AppIcons.userCheck,
             AdminBatchesScreen(repo: repositories.admin, initialTab: 1),
           ),
           _Tab(
             AppSection.batches,
             'Batches',
-            Icons.groups_outlined,
+            AppIcons.layers,
             AdminBatchesScreen(
               key: ValueKey('admin-batches-$_batchShellTab'),
               repo: repositories.admin,
@@ -165,7 +166,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -174,7 +175,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Overview',
-            Icons.dashboard_outlined,
+            AppIcons.home,
             MentorHomeScreen(
               user: user,
               repo: repositories.mentor,
@@ -188,25 +189,25 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.batches,
             'Batches',
-            Icons.groups_outlined,
+            AppIcons.layers,
             MentorBatchesScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.students,
             'Students',
-            Icons.school_outlined,
+            AppIcons.users,
             MentorStudentsScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.attendance,
             'Attendance',
-            Icons.fact_check_outlined,
+            AppIcons.tasks,
             MentorAttendanceScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.tasks,
             'Tasks',
-            Icons.assignment_outlined,
+            AppIcons.tasks,
             MentorTasksScreen(
               repo: repositories.mentor,
               refreshToken: _assignmentVersion,
@@ -215,7 +216,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -224,7 +225,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Home',
-            Icons.home_outlined,
+            AppIcons.home,
             StudentHomeScreen(
               user: user,
               repo: repositories.student,
@@ -236,31 +237,31 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.courses,
             'Courses',
-            Icons.menu_book_outlined,
+            AppIcons.book,
             StudentCoursesScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.tasks,
             'Tasks',
-            Icons.assignment_outlined,
+            AppIcons.tasks,
             StudentTasksScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.attendance,
             'Attendance',
-            Icons.calendar_month_outlined,
+            AppIcons.calendar,
             StudentAttendanceScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.fees,
             'Fees',
-            Icons.receipt_long_outlined,
+            AppIcons.fees,
             StudentFeesScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -450,7 +451,7 @@ class _ShellHeader extends StatelessWidget {
           ),
           if (onNotifications != null) ...[
             _HeaderAction(
-              icon: Icons.notifications_none_rounded,
+              icon: AppIcons.bell,
               tooltip: 'Notifications',
               onTap: onNotifications!,
             ),
@@ -479,7 +480,7 @@ class _HeaderAction extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final LucideAnimatedIconData icon;
   final String tooltip;
   final VoidCallback onTap;
 
@@ -498,7 +499,12 @@ class _HeaderAction extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.line),
           ),
-          child: Icon(icon, size: 20, color: AppColors.ink),
+          child: AppAnimatedIcon(
+            icon,
+            size: 20,
+            color: AppColors.ink,
+            trigger: AnimationTrigger.manual,
+          ),
         ),
       ),
     );
@@ -549,7 +555,7 @@ class _FloatingNav extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.tab,
     required this.selected,
@@ -561,10 +567,42 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem> {
+  final _iconController = LucideAnimatedIconController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _play());
+    }
+  }
+
+  @override
+  void didUpdateWidget(_NavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected && widget.selected) _play();
+  }
+
+  void _play() {
+    if (mounted) _iconController.animate();
+  }
+
+  @override
+  void dispose() {
+    _iconController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final selected = widget.selected;
     final color = selected ? AppColors.accent : AppColors.muted;
     return InkWell(
-      onTap: onTap,
+      onTap: widget.onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -577,15 +615,17 @@ class _NavItem extends StatelessWidget {
               color: selected ? AppColors.accentSoft : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            child: Icon(
-              tab.icon,
+            child: AppAnimatedIcon(
+              widget.tab.icon,
               size: 19,
               color: color,
+              trigger: AnimationTrigger.manual,
+              controller: _iconController,
             ),
           ),
           const SizedBox(height: 3),
           Text(
-            tab.label,
+            widget.tab.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

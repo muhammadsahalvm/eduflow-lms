@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/brand.dart';
 import '../core/feedback.dart';
+import '../core/lucide.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -98,7 +99,15 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             EduFlowLockup(markSize: 44),
             Spacer(),
-            PillTag('Academy OS', icon: Icons.auto_awesome_rounded),
+            PillTag(
+              'Academy OS',
+              iconWidget: AppAnimatedIcon(
+                AppIcons.sparkles,
+                size: 13,
+                color: AppColors.accent,
+                trigger: AnimationTrigger.loop,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 36),
@@ -123,7 +132,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Email or phone',
-                  prefixIcon: Icon(Icons.mail_outline),
+                  prefixIcon: AppAnimatedIcon(
+                    AppIcons.mail,
+                    color: AppColors.muted,
+                    trigger: AnimationTrigger.manual,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -133,13 +146,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
                   labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline),
+                  prefixIcon: const AppAnimatedIcon(
+                    AppIcons.lock,
+                    color: AppColors.muted,
+                    trigger: AnimationTrigger.manual,
+                  ),
                   suffixIcon: IconButton(
                     tooltip: _obscure ? 'Show password' : 'Hide password',
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                    icon: AppAnimatedIcon(
+                      _obscure ? AppIcons.eye : AppIcons.eyeOff,
+                      size: 20,
+                      color: AppColors.muted,
+                      trigger: AnimationTrigger.onTap,
                     ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
@@ -150,7 +168,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: 'Sign in',
                 busy: busy,
                 onPressed: _submit,
-                icon: Icons.arrow_forward_rounded,
+                iconWidget: const AppAnimatedIcon(
+                  AppIcons.arrowRight,
+                  size: 18,
+                  color: AppColors.accentInk,
+                  trigger: AnimationTrigger.manual,
+                ),
               ),
             ],
           ),
@@ -173,10 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
             runSpacing: 8,
             children: [
               for (var i = 0; i < demos.length; i++)
-                _DemoChip(
-                  label: demos[i].$1,
-                  onTap: () => _fillDemo(i),
-                ),
+                _DemoChip(label: demos[i].$1, onTap: () => _fillDemo(i)),
             ],
           ),
           const SizedBox(height: 18),
@@ -213,10 +233,11 @@ class _DemoChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.person_outline_rounded,
+            const AppAnimatedIcon(
+              AppIcons.user,
               size: 14,
               color: AppColors.accent,
+              trigger: AnimationTrigger.manual,
             ),
             const SizedBox(width: 6),
             Text(

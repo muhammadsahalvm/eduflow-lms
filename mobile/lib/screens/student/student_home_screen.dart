@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/feedback.dart';
 import '../../core/format.dart';
+import '../../core/lucide.dart';
 import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
@@ -218,7 +219,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                               ),
                             ),
                             IconBadge(
-                              icon: Icons.school_outlined,
+                              iconWidget: const AppAnimatedIcon(
+                                AppIcons.book,
+                                size: 24,
+                                color: AppColors.accent,
+                                trigger: AnimationTrigger.manual,
+                              ),
                               color: AppColors.accent,
                               tint: AppColors.surface,
                               size: 46,
@@ -281,7 +287,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     child: FutureBuilder<List<Course>>(
                       future: _featuredCourses,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Center(
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
@@ -315,8 +322,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                           );
                         }
 
-                        final courses =
-                            snapshot.data ?? const <Course>[];
+                        final courses = snapshot.data ?? const <Course>[];
                         final featured = courses.take(6).toList();
                         if (featured.isEmpty) {
                           return const EmptyView(
@@ -452,7 +458,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ? const EmptyView(
                           'No sessions scheduled',
                           message: 'Your next class will appear here.',
-                          icon: Icons.event_available_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.calendar,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -480,7 +491,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ? const EmptyView(
                           'No enrolled courses',
                           message: 'Ask an admin to assign you to a batch.',
-                          icon: Icons.menu_book_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.book,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -505,7 +521,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   child: assignments.isEmpty
                       ? const EmptyView(
                           'Nothing due soon',
-                          icon: Icons.assignment_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.tasks,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -515,7 +536,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                               ListTile(
                                 onTap: () => _navigate(AppSection.tasks),
                                 leading: const IconBadge(
-                                  icon: Icons.assignment_outlined,
+                                  iconWidget: AppAnimatedIcon(
+                                    AppIcons.tasks,
+                                    size: 18,
+                                    color: AppColors.chartBlue,
+                                    trigger: AnimationTrigger.manual,
+                                  ),
                                   color: AppColors.chartBlue,
                                   tint: AppColors.infoSoft,
                                   size: 38,
@@ -656,10 +682,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       else
-                        _TextPill(
-                          label: 'Mark all read',
-                          onTap: _markAllRead,
-                        ),
+                        _TextPill(label: 'Mark all read', onTap: _markAllRead),
                       if (widget.onOpenNotifications != null)
                         _TextPill(
                           label: 'Open',
@@ -707,10 +730,7 @@ class _InlineMetric extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 1),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(fontSize: 10.5),
-        ),
+        Text(label, style: AppTextStyles.caption.copyWith(fontSize: 10.5)),
       ],
     );
   }
@@ -945,7 +965,12 @@ class _CourseRow extends StatelessWidget {
             Row(
               children: [
                 const IconBadge(
-                  icon: Icons.menu_book_outlined,
+                  iconWidget: AppAnimatedIcon(
+                    AppIcons.book,
+                    size: 17,
+                    color: AppColors.chartPurple,
+                    trigger: AnimationTrigger.manual,
+                  ),
                   color: AppColors.chartPurple,
                   tint: Color(0xFFF3E9FE),
                   size: 36,
@@ -1026,7 +1051,12 @@ class _NotificationsPreviewState extends State<_NotificationsPreview> {
       if (notices.isEmpty) {
         return const EmptyView(
           'You are all caught up',
-          icon: Icons.notifications_none,
+          iconWidget: AppAnimatedIcon(
+            AppIcons.bell,
+            size: 17,
+            color: AppColors.accent,
+            trigger: AnimationTrigger.manual,
+          ),
           compact: true,
         );
       }
@@ -1037,12 +1067,13 @@ class _NotificationsPreviewState extends State<_NotificationsPreview> {
             ListTile(
               dense: true,
               leading: IconBadge(
-                icon: notices[i].isRead
-                    ? Icons.notifications_none
-                    : Icons.notifications_active_outlined,
-                color: notices[i].isRead
-                    ? AppColors.muted
-                    : AppColors.accent,
+                iconWidget: AppAnimatedIcon(
+                  AppIcons.bell,
+                  size: 17,
+                  color: notices[i].isRead ? AppColors.muted : AppColors.accent,
+                  trigger: AnimationTrigger.manual,
+                ),
+                color: notices[i].isRead ? AppColors.muted : AppColors.accent,
                 tint: notices[i].isRead
                     ? AppColors.neutralSoft
                     : AppColors.accentSoft,

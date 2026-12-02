@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/lucide.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
@@ -42,9 +43,8 @@ class _StudentCourseDetailScreenState extends State<StudentCourseDetailScreen> {
     if (uri == null) return;
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $absolute')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not open $absolute')));
     }
   }
 
@@ -88,7 +88,12 @@ class _StudentCourseDetailScreenState extends State<StudentCourseDetailScreen> {
             ),
             if (lesson.videoUrl != null)
               ListTile(
-                leading: const Icon(Icons.play_circle_outline_rounded),
+                leading: const AppAnimatedIcon(
+                  AppIcons.play,
+                  size: 22,
+                  color: AppColors.accent,
+                  trigger: AnimationTrigger.manual,
+                ),
                 title: const Text('Watch lesson video'),
                 subtitle: Text(
                   lesson.videoProvider == 'GOOGLE_DRIVE'
@@ -104,7 +109,12 @@ class _StudentCourseDetailScreenState extends State<StudentCourseDetailScreen> {
               ),
             if (lesson.attachmentUrl != null)
               ListTile(
-                leading: const Icon(Icons.attach_file_rounded),
+                leading: const AppAnimatedIcon(
+                  AppIcons.file,
+                  size: 22,
+                  color: AppColors.accent,
+                  trigger: AnimationTrigger.manual,
+                ),
                 title: Text(lesson.attachmentName ?? 'Open attachment'),
                 subtitle: const Text('Lesson file'),
                 onTap: () {
@@ -357,17 +367,27 @@ class _LessonRow extends StatelessWidget {
         : lesson.completed
         ? AppColors.positiveSoft
         : AppColors.accentSoft;
-    final icon = lesson.locked
-        ? Icons.lock_outline_rounded
-        : lesson.completed
-        ? Icons.check_rounded
-        : playable
-        ? Icons.play_arrow_rounded
-        : Icons.description_outlined;
+    final iconWidget = AppAnimatedIcon(
+      lesson.locked
+          ? AppIcons.lock
+          : lesson.completed
+          ? AppIcons.check
+          : playable
+          ? AppIcons.play
+          : AppIcons.file,
+      size: 18,
+      color: color,
+      trigger: AnimationTrigger.manual,
+    );
 
     return ListTile(
       onTap: lesson.locked ? null : onTap,
-      leading: IconBadge(icon: icon, color: color, tint: tint, size: 36),
+      leading: IconBadge(
+        iconWidget: iconWidget,
+        color: color,
+        tint: tint,
+        size: 36,
+      ),
       title: Text(
         lesson.title,
         maxLines: 2,
@@ -398,12 +418,11 @@ class _LessonRow extends StatelessWidget {
       ),
       trailing: lesson.locked
           ? null
-          : Icon(
-              lesson.completed
-                  ? Icons.verified_rounded
-                  : Icons.chevron_right_rounded,
+          : AppAnimatedIcon(
+              lesson.completed ? AppIcons.check : AppIcons.chevronRight,
               size: 18,
               color: color,
+              trigger: AnimationTrigger.manual,
             ),
       dense: true,
     );

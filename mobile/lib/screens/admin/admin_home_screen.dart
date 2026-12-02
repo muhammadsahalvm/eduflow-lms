@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/charts.dart';
 import '../../core/format.dart';
+import '../../core/lucide.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -84,7 +85,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     subtitle: 'Manage. Monitor. Grow.',
                     action: PillTag(
                       '${data.totalStudents} learners',
-                      icon: Icons.people_alt_outlined,
+                      iconWidget: const AppAnimatedIcon(
+                        AppIcons.users,
+                        size: 13,
+                        color: AppColors.accent,
+                        trigger: AnimationTrigger.manual,
+                      ),
                     ),
                   ),
                 ),
@@ -101,13 +107,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       StatCard(
                         label: 'Total students',
                         value: '${data.totalStudents}',
-                        icon: Icons.school_outlined,
+                        iconWidget: const AppAnimatedIcon(
+                          AppIcons.users,
+                          size: 20,
+                          color: AppColors.accent,
+                          trigger: AnimationTrigger.manual,
+                        ),
                         onTap: () => _navigate(AppSection.students),
                       ),
                       StatCard(
                         label: 'Mentors',
                         value: '${data.totalMentors}',
-                        icon: Icons.workspace_premium_outlined,
+                        iconWidget: const AppAnimatedIcon(
+                          AppIcons.userCheck,
+                          size: 20,
+                          color: AppColors.chartPurple,
+                          trigger: AnimationTrigger.manual,
+                        ),
                         color: AppColors.chartPurple,
                         tint: const Color(0xFFF3E9FE),
                         onTap: () => _navigate(AppSection.mentors),
@@ -115,7 +131,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       StatCard(
                         label: 'Active batches',
                         value: '${data.totalBatches}',
-                        icon: Icons.groups_outlined,
+                        iconWidget: const AppAnimatedIcon(
+                          AppIcons.layers,
+                          size: 20,
+                          color: AppColors.chartBlue,
+                          trigger: AnimationTrigger.manual,
+                        ),
                         color: AppColors.chartBlue,
                         tint: AppColors.infoSoft,
                         onTap: () => _navigate(AppSection.batches),
@@ -123,7 +144,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       StatCard(
                         label: 'Courses',
                         value: '${data.totalCourses}',
-                        icon: Icons.menu_book_outlined,
+                        iconWidget: const AppAnimatedIcon(
+                          AppIcons.book,
+                          size: 20,
+                          color: AppColors.chartOrange,
+                          trigger: AnimationTrigger.manual,
+                        ),
                         color: AppColors.chartOrange,
                         tint: AppColors.cautionSoft,
                         onTap: () => _navigate(AppSection.courses),
@@ -239,14 +265,24 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       Expanded(
                         child: QuickActionTile(
                           label: 'Students',
-                          icon: Icons.person_add_alt_1_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.users,
+                            size: 23,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           onTap: () => _navigate(AppSection.students),
                         ),
                       ),
                       Expanded(
                         child: QuickActionTile(
                           label: 'Mentors',
-                          icon: Icons.workspace_premium_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.userCheck,
+                            size: 23,
+                            color: AppColors.chartPurple,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           color: AppColors.chartPurple,
                           tint: const Color(0xFFF3E9FE),
                           onTap: () => _navigate(AppSection.mentors),
@@ -255,7 +291,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       Expanded(
                         child: QuickActionTile(
                           label: 'Batches',
-                          icon: Icons.groups_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.layers,
+                            size: 23,
+                            color: AppColors.chartBlue,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           color: AppColors.chartBlue,
                           tint: AppColors.infoSoft,
                           onTap: () => _navigate(AppSection.batches),
@@ -264,7 +305,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       Expanded(
                         child: QuickActionTile(
                           label: 'Courses',
-                          icon: Icons.menu_book_outlined,
+                          iconWidget: const AppAnimatedIcon(
+                            AppIcons.book,
+                            size: 23,
+                            color: AppColors.chartOrange,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           color: AppColors.chartOrange,
                           tint: AppColors.cautionSoft,
                           onTap: () => _navigate(AppSection.courses),
@@ -285,7 +331,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       ? const EmptyView(
                           'No activity yet',
                           message: 'New actions will show up here.',
-                          icon: Icons.history_rounded,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.clock,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -296,7 +347,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               i++
                             ) ...[
                               if (i > 0) const Divider(height: 1),
-                              _ActivityRow(notice: data.activities[i], index: i),
+                              _ActivityRow(
+                                notice: data.activities[i],
+                                index: i,
+                              ),
                             ],
                           ],
                         ),
@@ -312,7 +366,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       ? const EmptyView(
                           'Nothing due soon',
                           message: 'Scheduled work will appear here.',
-                          icon: Icons.assignment_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.tasks,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
@@ -341,7 +400,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       ? const EmptyView(
                           'No announcements',
                           message: 'Published notices will appear here.',
-                          icon: Icons.campaign_outlined,
+                          iconWidget: AppAnimatedIcon(
+                            AppIcons.bell,
+                            size: 17,
+                            color: AppColors.accent,
+                            trigger: AnimationTrigger.manual,
+                          ),
                           compact: true,
                         )
                       : Column(
