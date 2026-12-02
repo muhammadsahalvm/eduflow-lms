@@ -149,6 +149,7 @@ router.get('/reports/mentors', admin.mentorReport);
 router.get('/notifications', admin.getNotifications);
 router.patch('/notifications/:id/read', admin.markNotificationRead);
 router.patch('/notifications/read-all', admin.markAllNotificationsRead);
+router.delete('/notifications/:id', admin.deleteNotification);
 
 // ---------------- Settings ----------------
 router.get('/settings', admin.getSettings);

@@ -534,6 +534,15 @@ export const markAllNotificationsRead = asyncHandler(async (req: Request, res: R
   res.json({ success: true, message: 'All notifications marked as read.' });
 });
 
+export const deleteNotification = asyncHandler(async (req: Request, res: Response) => {
+  const notification = await prisma.notification.findFirst({
+    where: { id: req.params.id, recipientId: req.user!.id },
+  });
+  if (!notification) throw ApiError.notFound('Notification not found.');
+  await prisma.notification.delete({ where: { id: notification.id } });
+  res.json({ success: true, message: 'Notification deleted.' });
+});
+
 // ---------------- Settings ----------------
 export const getSettings = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ success: true, data: await settingsService.getSettings() });
