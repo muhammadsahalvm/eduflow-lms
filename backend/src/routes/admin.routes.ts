@@ -145,6 +145,11 @@ router.get('/reports/assignments', admin.assignmentReport);
 router.get('/reports/batches', admin.batchReport);
 router.get('/reports/mentors', admin.mentorReport);
 
+// ---------------- Notifications ----------------
+router.get('/notifications', admin.getNotifications);
+router.patch('/notifications/:id/read', admin.markNotificationRead);
+router.patch('/notifications/read-all', admin.markAllNotificationsRead);
+
 // ---------------- Settings ----------------
 router.get('/settings', admin.getSettings);
 router.put('/settings', admin.updateSettings);

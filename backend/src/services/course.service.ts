@@ -3,6 +3,9 @@ import { prisma } from '../config/prisma';
 import { ApiError } from '../utils/ApiError';
 import { getPagination, buildSearchFilter } from '../utils/pagination';
 import { normalizeVideoUrl } from '../utils/videoUrl';
+import { notifyMany } from './notification.service';
+import { logActivity } from './activity.service';
+import { ACTIVITY_TYPE } from '../constants/enums';
 
 export const courseList = async (query: Record<string, unknown>) => {
   const { page, limit, skip, sortOrder } = getPagination(query);
@@ -26,6 +29,187 @@ export const courseList = async (query: Record<string, unknown>) => {
   ]);
 
   return { data: courses, meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 } };
+};
+
+const previewVideoFor = (lessons: { videoUrl: string | null }[]) => {
+  const lessonWithVideo = lessons.find((lesson) => Boolean(lesson.videoUrl));
+  return normalizeVideoUrl(lessonWithVideo?.videoUrl);
+};
+
+/**
+ * The student course catalogue. Unlike the enrolled-courses endpoint, this
+ * includes every published course so students can discover and ask about
+ * courses they are not enrolled in yet.
+ */
+export const exploreForStudent = async (studentId: string) => {
+  const [courses, enrollments, progress] = await Promise.all([
+    prisma.course.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        modules: {
+          orderBy: { order: 'asc' },
+          include: {
+            lessons: {
+              where: { isPublished: true },
+              orderBy: { order: 'asc' },
+            },
+          },
+        },
+        _count: { select: { enrollments: true } },
+      },
+    }),
+    prisma.courseEnrollment.findMany({
+      where: { studentId },
+      select: { courseId: true },
+    }),
+    prisma.lessonProgress.findMany({
+      where: { studentId, completed: true },
+      select: { lessonId: true },
+    }),
+  ]);
+
+  const enrolledCourseIds = new Set(enrollments.map((enrollment) => enrollment.courseId));
+  const completedLessonIds = new Set(progress.map((item) => item.lessonId));
+
+  return courses.map((course) => {
+    const lessons = course.modules.flatMap((module) => module.lessons);
+    const video = previewVideoFor(lessons);
+
+    return {
+      id: course.id,
+      title: course.title,
+      slug: course.slug,
+      code: course.code,
+      description: course.description,
+      thumbnail: course.thumbnail,
+      color: course.color,
+      previewVideoUrl: video.url,
+      previewVideoProvider: video.provider,
+      moduleCount: course.modules.length,
+      lessonCount: lessons.length,
+      totalLessons: lessons.length,
+      completedLessons: lessons.filter((lesson) => completedLessonIds.has(lesson.id))
+        .length,
+      enrolledStudents: course._count.enrollments,
+      isEnrolled: enrolledCourseIds.has(course.id),
+    };
+  });
+};
+
+/**
+ * Read-only preview of any course. Lesson media is intentionally omitted here;
+ * enrolled students use the existing course detail endpoint instead.
+ */
+export const getCoursePreview = async (studentId: string, courseId: string) => {
+  const [course, enrollment] = await Promise.all([
+    prisma.course.findUnique({
+      where: { id: courseId },
+      include: {
+        modules: {
+          orderBy: { order: 'asc' },
+          include: {
+            lessons: {
+              where: { isPublished: true },
+              orderBy: { order: 'asc' },
+            },
+          },
+        },
+        _count: { select: { enrollments: true } },
+      },
+    }),
+    prisma.courseEnrollment.findFirst({ where: { studentId, courseId } }),
+  ]);
+
+  if (!course) throw ApiError.notFound('Course not found.');
+
+  const lessons = course.modules.flatMap((module) => module.lessons);
+  const video = previewVideoFor(lessons);
+
+  return {
+    id: course.id,
+    title: course.title,
+    slug: course.slug,
+    code: course.code,
+    description: course.description,
+    thumbnail: course.thumbnail,
+    color: course.color,
+    previewVideoUrl: video.url,
+    previewVideoProvider: video.provider,
+    moduleCount: course.modules.length,
+    lessonCount: lessons.length,
+    totalLessons: lessons.length,
+    completedLessons: 0,
+    enrolledStudents: course._count.enrollments,
+    isEnrolled: Boolean(enrollment),
+    modules: course.modules.map((module) => ({
+      id: module.id,
+      title: module.title,
+      description: module.description,
+      order: module.order,
+      lessons: module.lessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        description: lesson.description,
+        duration: lesson.duration,
+        order: lesson.order,
+        videoProvider: lesson.videoUrl ? lesson.videoProvider : null,
+      })),
+    })),
+  };
+};
+
+export const expressCourseInterest = async (studentId: string, courseId: string) => {
+  const [student, course, enrollment] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id: studentId },
+      include: {
+        user: { select: { firstName: true, lastName: true, email: true } },
+      },
+    }),
+    prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, title: true, code: true },
+    }),
+    prisma.courseEnrollment.findFirst({ where: { studentId, courseId } }),
+  ]);
+
+  if (!student) throw ApiError.notFound('Student profile not found.');
+  if (!course) throw ApiError.notFound('Course not found.');
+  if (enrollment) {
+    return {
+      notified: false,
+      message: 'You are already enrolled in this course.',
+    };
+  }
+
+  const admins = await prisma.user.findMany({
+    where: { role: 'ADMIN', status: 'ACTIVE' },
+    select: { id: true },
+  });
+  if (admins.length === 0) {
+    throw ApiError.badRequest('No administrator is available to receive this request.');
+  }
+
+  const fullName = `${student.user.firstName} ${student.user.lastName}`.trim();
+  await notifyMany(
+    admins.map((admin) => admin.id),
+    {
+      title: 'Student interested in a course',
+      body: `${fullName || student.user.email} (${student.user.email}) is interested in "${course.title}" (${course.code}).`,
+      type: 'SYSTEM',
+    }
+  );
+
+  await logActivity({
+    userId: student.userId,
+    type: ACTIVITY_TYPE.UPDATE,
+    action: `Expressed interest in ${course.title} (${course.code})`,
+  });
+
+  return {
+    notified: true,
+    message: 'Your interest has been sent to the admin.',
+  };
 };
 
 export const createCourse = async (input: Record<string, unknown>) => {

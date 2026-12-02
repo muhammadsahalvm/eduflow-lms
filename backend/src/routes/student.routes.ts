@@ -15,6 +15,9 @@ router.get('/me', student.getMe);
 
 // ---------------- Courses ----------------
 router.get('/courses', student.getCourses);
+router.get('/courses/explore', student.getExploreCourses);
+router.get('/courses/:id/preview', student.getCoursePreview);
+router.post('/courses/:id/interest', student.expressCourseInterest);
 router.get('/courses/:id', student.getCourse);
 
 // ---------------- Fees & module access ----------------
