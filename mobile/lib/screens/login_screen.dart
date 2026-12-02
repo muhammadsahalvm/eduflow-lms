@@ -28,12 +28,14 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
   bool _obscure = true;
 
   @override
   void dispose() {
     _identifier.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -78,6 +80,8 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 32,
@@ -129,7 +133,12 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _identifier,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 autocorrect: false,
+                // Keep room below the email field so the password field stays
+                // visible above the on-screen keyboard.
+                scrollPadding: const EdgeInsets.only(bottom: 150),
+                onSubmitted: (_) => _passwordFocus.requestFocus(),
                 decoration: const InputDecoration(
                   labelText: 'Email or phone',
                   prefixIcon: AppAnimatedIcon(
@@ -142,7 +151,10 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 14),
               TextField(
                 controller: _password,
+                focusNode: _passwordFocus,
                 obscureText: _obscure,
+                textInputAction: TextInputAction.done,
+                scrollPadding: const EdgeInsets.only(bottom: 24),
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
                   labelText: 'Password',
