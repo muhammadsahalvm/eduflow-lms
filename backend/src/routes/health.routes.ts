@@ -45,17 +45,32 @@ const noStore = (_req: Request, res: Response, next: () => void): void => {
 router.use('/health', noStore);
 
 /**
- * Liveness probe: the process is running and can serve HTTP. Never touches the
- * database, so it stays fast and does not flap during a database failover.
+ * @swagger
+ * /health/live:
+ *   get:
+ *     summary: Liveness probe
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Process is alive
  */
 router.get('/health/live', (_req, res) => {
   res.json({ status: 'ok', ...basePayload() });
 });
 
 /**
- * Readiness probe: the API can actually reach MongoDB. Returns 503 when the
- * database is unavailable so load balancers and uptime monitors take the
- * instance out of rotation.
+ * @swagger
+ * /health/ready:
+ *   get:
+ *     summary: Readiness probe (checks database)
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Database reachable
+ *       503:
+ *         description: Database unavailable
  */
 router.get('/health/ready', async (_req, res) => {
   const database = await pingDatabase(env.healthCheckTimeoutMs);
@@ -67,8 +82,17 @@ router.get('/health/ready', async (_req, res) => {
 });
 
 /**
- * Backwards-compatible aggregate health check used by the existing deploy docs
- * and uptime monitors. Bounded by HEALTH_CHECK_TIMEOUT_MS so it can never hang.
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: Aggregate health check
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Service healthy
+ *       503:
+ *         description: Service degraded
  */
 router.get('/health', async (_req, res) => {
   const database = await pingDatabase(env.healthCheckTimeoutMs);
