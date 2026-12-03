@@ -72,7 +72,18 @@ export const createApp = (): Express => {
     const origin = req.headers.origin;
     if (origin) {
       const sameOrigin = origin === `${req.protocol}://${req.get('host')}`;
-      const allowed = sameOrigin || env.corsOrigins.includes(origin);
+      let localDevOrigin = false;
+      try {
+        const url = new URL(origin);
+        localDevOrigin =
+          url.protocol === 'http:' &&
+          (url.hostname === 'localhost' ||
+            url.hostname === '127.0.0.1' ||
+            url.hostname === '::1');
+      } catch {
+        localDevOrigin = false;
+      }
+      const allowed = sameOrigin || localDevOrigin || env.corsOrigins.includes(origin);
       if (!allowed) {
         res.status(403).json({ success: false, message: 'Not allowed by CORS' });
         return;
@@ -81,6 +92,7 @@ export const createApp = (): Express => {
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') {
         res.status(204).end();
         return;
