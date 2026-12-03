@@ -21,6 +21,10 @@ backend/uploads/
 .vercel
 .env*
 
+# Frontend env contains only the public API URL (no secrets).
+!frontend/.env
+!frontend/.env.example
+
 # iOS signing secrets used by Codemagic
 ios_distribution_private_key*.pem
 *.p8
