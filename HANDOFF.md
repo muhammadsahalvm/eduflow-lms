@@ -75,7 +75,31 @@ Production demo data created during QA:
 
 ---
 
-## 3. Fresh PC quick start (web + API in one command)
+## 3. Fresh PC quick start
+
+### Frontend only (uses live Vercel backend)
+
+If the goal is only to run the React web app on another PC, copy/clone the
+`frontend/` folder and run:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The frontend is configured through
+`frontend/.env` with:
+
+```env
+VITE_API_URL=https://eduflow-lms-gamma-two.vercel.app/api
+```
+
+No local backend or MongoDB is needed for this mode. `VITE_API_URL` is a public
+client-side URL, not a secret. If the deployed backend rejects browser requests
+from a new dev origin, add that origin to the Vercel backend `CORS_ORIGINS`.
+
+### Full stack (local backend + local DB)
 
 Prerequisites on the new machine: Node.js 20+ and npm 10+. If MongoDB is not
 already running, install Docker Desktop; the setup script starts a local
@@ -101,6 +125,9 @@ npm run setup:dev
 
 Run `npm run setup` for install/seed only, then `npm run dev` to start later.
 Both accept `--skip-install`, `--skip-seed`, `--install` and `--dev`.
+
+For local full-stack dev, set `frontend/.env` to
+`VITE_API_URL=http://localhost:5000/api` before starting Vite.
 
 Flutter mobile is separate: see `README.md` → "Flutter app" and pass the API URL
 with `--dart-define=EDUFLOW_API_URL=http://localhost:5000/api`.

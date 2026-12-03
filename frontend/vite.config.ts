@@ -64,13 +64,14 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false,
+    // Only used when VITE_API_URL is set to "/api" for same-origin local dev.
     proxy: {
       "/api": {
-        target: "http://localhost:5000",
+        target: process.env.VITE_API_URL_PROXY_TARGET ?? "http://localhost:5000",
         changeOrigin: true,
       },
       "/uploads": {
-        target: "http://localhost:5000",
+        target: process.env.VITE_API_URL_PROXY_TARGET ?? "http://localhost:5000",
         changeOrigin: true,
       },
     },

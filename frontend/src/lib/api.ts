@@ -5,7 +5,11 @@ export const ACCESS_TOKEN_KEY = "eduflow.accessToken"
 export const REFRESH_TOKEN_KEY = "eduflow.refreshToken"
 export const USER_KEY = "eduflow.user"
 
-export const baseURL = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api"
+// Defaults to the live Vercel backend so the frontend can run standalone.
+// Override with VITE_API_URL in .env for local backend development.
+export const baseURL =
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  "https://eduflow-lms-gamma-two.vercel.app/api"
 
 export const api = axios.create({
   baseURL,
