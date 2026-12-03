@@ -1,5 +1,7 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { CAREER_MILESTONES } from '../src/constants/enums';
 
 const prisma = new PrismaClient();
 
@@ -108,6 +110,24 @@ async function main() {
     courseModule = await prisma.module.create({
       data: { courseId: course.id, title: 'Orientation', order: 1 },
     });
+  }
+
+  // Every course ends with the same four career stages, in this order.
+  for (const [index, milestone] of CAREER_MILESTONES.entries()) {
+    const existing = await prisma.module.findFirst({
+      where: { courseId: course.id, kind: milestone.kind },
+    });
+    if (!existing) {
+      await prisma.module.create({
+        data: {
+          courseId: course.id,
+          title: milestone.title,
+          description: milestone.description,
+          kind: milestone.kind,
+          order: 1000 + index,
+        },
+      });
+    }
   }
 
   const lessonTitles = [

@@ -1,6 +1,6 @@
 export type Role = "ADMIN" | "MENTOR" | "STUDENT"
 
-export type UserStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED"
+export type UserStatus = "ACTIVE" | "ON_HOLD" | "DISCONTINUED" | "INACTIVE" | "SUSPENDED"
 
 export interface User {
   id: string
@@ -176,6 +176,7 @@ export interface CourseModule {
   title: string
   description: string | null
   order: number
+  kind?: string
   lessons: Lesson[]
 }
 

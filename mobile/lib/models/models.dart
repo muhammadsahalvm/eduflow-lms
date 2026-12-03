@@ -160,6 +160,8 @@ class AdminDashboard {
     required this.activities,
     required this.announcements,
     required this.assignments,
+    this.growthLabels = const <String>[],
+    this.growthValues = const <double>[],
   });
 
   final int totalStudents;
@@ -172,10 +174,17 @@ class AdminDashboard {
   final List<Notice> activities;
   final List<Notice> announcements;
   final List<Notice> assignments;
+  final List<String> growthLabels;
+  final List<double> growthValues;
 
   factory AdminDashboard.fromJson(Map<String, dynamic> json) {
     final stats = asMap(json['stats']);
+    final chart = asMaps(asMap(json['charts'])['studentChart']);
     return AdminDashboard(
+      growthLabels: chart.map((item) => asString(item['month'])).toList(),
+      growthValues: chart
+          .map((item) => asInt(item['students']).toDouble())
+          .toList(),
       totalStudents: asInt(stats['totalStudents']),
       totalMentors: asInt(stats['totalMentors']),
       totalBatches: asInt(stats['totalBatches']),
@@ -312,6 +321,8 @@ class StudentDetail {
     required this.attendance,
     required this.submissions,
     this.fee,
+    this.dateOfBirth,
+    this.address,
   });
 
   final String id;
@@ -330,6 +341,8 @@ class StudentDetail {
   final List<AttendanceRecord> attendance;
   final List<Submission> submissions;
   final FeeSummary? fee;
+  final String? dateOfBirth;
+  final String? address;
 
   factory StudentDetail.fromJson(Map<String, dynamic> json) {
     final user = asMap(json['user']);
@@ -356,6 +369,8 @@ class StudentDetail {
           .map(Submission.fromJson)
           .toList(),
       fee: json['fee'] is Map ? FeeSummary.fromJson(asMap(json['fee'])) : null,
+      dateOfBirth: json['dateOfBirth'] as String?,
+      address: user['address'] as String?,
     );
   }
 }
@@ -565,6 +580,14 @@ class Course {
     required this.completedLessons,
     required this.totalLessons,
     required this.modules,
+    this.slug,
+    this.thumbnail,
+    this.previewVideoUrl,
+    this.previewVideoProvider,
+    this.moduleCount = 0,
+    this.lessonCount = 0,
+    this.enrolledStudents = 0,
+    this.isEnrolled = false,
   });
 
   final String id;
@@ -575,9 +598,24 @@ class Course {
   final int completedLessons;
   final int totalLessons;
   final List<CourseModule> modules;
+  final String? slug;
+  final String? thumbnail;
+  final String? previewVideoUrl;
+  final String? previewVideoProvider;
+  final int moduleCount;
+  final int lessonCount;
+  final int enrolledStudents;
+  final bool isEnrolled;
 
   int get percent =>
       totalLessons == 0 ? 0 : (completedLessons * 100 ~/ totalLessons);
+
+  String get summary {
+    final text = description?.trim() ?? '';
+    return text.isEmpty
+        ? 'Preview the lessons, outcomes and learning path for this course.'
+        : text;
+  }
 
   factory Course.fromJson(Map<String, dynamic> json) {
     final modules = asMaps(json['modules']).map(CourseModule.fromJson).toList();
@@ -600,6 +638,20 @@ class Course {
           : asInt(json['completedLessons']),
       totalLessons: lessonCount > 0 ? lessonCount : asInt(json['totalLessons']),
       modules: modules,
+      slug: json['slug'] as String?,
+      thumbnail: json['thumbnail'] as String?,
+      previewVideoUrl: json['previewVideoUrl'] as String?,
+      previewVideoProvider: json['previewVideoProvider'] as String?,
+      moduleCount: asInt(
+        json['moduleCount'],
+        modules.isEmpty ? 0 : modules.length,
+      ),
+      lessonCount: asInt(json['lessonCount'], lessonCount),
+      enrolledStudents: asInt(
+        json['enrolledStudents'],
+        asInt(asMap(json['_count'])['enrollments']),
+      ),
+      isEnrolled: asBool(json['isEnrolled']),
     );
   }
 }
@@ -609,15 +661,23 @@ class CourseModule {
     required this.id,
     required this.title,
     required this.lessons,
+    this.kind = 'STANDARD',
+    this.description,
   });
 
   final String id;
   final String title;
   final List<Lesson> lessons;
+  final String kind;
+  final String? description;
+
+  bool get isCareerStage => kind != 'STANDARD';
 
   factory CourseModule.fromJson(Map<String, dynamic> json) => CourseModule(
     id: asString(json['id']),
     title: asString(json['title']),
+    kind: asString(json['kind'], 'STANDARD'),
+    description: json['description'] as String?,
     lessons: asMaps(json['lessons']).map(Lesson.fromJson).toList(),
   );
 }

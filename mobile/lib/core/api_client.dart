@@ -33,12 +33,12 @@ String absoluteApiUrl(String url) =>
 
 String defaultApiUrl() {
   if (configuredApiUrl.isNotEmpty) return configuredApiUrl;
-  if (kIsWeb) return 'http://localhost:5000/api';
+  if (kIsWeb) return 'https://eduflow-lms-gamma-two.vercel.app/api';
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
       return 'http://10.0.2.2:5000/api';
     default:
-      return 'http://localhost:5000/api';
+      return 'https://eduflow-lms-gamma-two.vercel.app/api';
   }
 }
 
@@ -102,6 +102,14 @@ class ApiClient {
     if (!normalized.endsWith('/api')) normalized = '$normalized/api';
     baseUrl = normalized;
     await _prefs.setString(_baseKey, baseUrl);
+  }
+
+  /// Turns a server-relative media path such as `/uploads/lesson-files/x.pdf`
+  /// into an absolute URL the device can open. Cloudinary URLs pass through.
+  String mediaUrl(String url) {
+    if (!url.startsWith('/')) return url;
+    final base = Uri.parse(baseUrl);
+    return base.replace(path: url.split('?').first, query: null).toString();
   }
 
   Future<void> _persistTokens() async {

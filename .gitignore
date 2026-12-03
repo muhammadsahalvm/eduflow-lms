@@ -20,6 +20,13 @@ frontend/.vite/
 backend/uploads/
 .vercel
 .env*
+# Shared Atlas configuration: intentionally tracked so fresh clones use the
+# same database. Override locally with backend/.env.local if needed.
+!backend/.env
+
+# Frontend env contains only the public API URL (no secrets).
+!frontend/.env
+!frontend/.env.example
 
 # Frontend env contains only the public API URL (no secrets).
 !frontend/.env

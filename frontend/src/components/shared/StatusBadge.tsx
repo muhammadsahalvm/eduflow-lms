@@ -36,6 +36,7 @@ const STATUS_STYLES: Record<string, string> = {
   LATE: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   OVERDUE: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   SUSPENDED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
+  ON_HOLD: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   FLAGGED: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   UNDER_REVIEW: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
   UNPAID: "bg-caution-soft text-caution dark:bg-caution-soft dark:text-caution",
@@ -49,6 +50,7 @@ const STATUS_STYLES: Record<string, string> = {
 
   // Neutral (Berry grey: 100 #eef2f6 / 600 #4b5565)
   INACTIVE: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
+  DISCONTINUED: "bg-negative-soft text-negative dark:bg-negative-soft dark:text-negative",
   DRAFT: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
   ARCHIVED: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",
   NOT_STARTED: "bg-neutral-soft text-neutral dark:bg-neutral-soft dark:text-neutral",

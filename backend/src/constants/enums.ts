@@ -8,11 +8,40 @@ export type Role = (typeof ROLES)[keyof typeof ROLES];
 
 export const USER_STATUS = {
   ACTIVE: 'ACTIVE',
+  ON_HOLD: 'ON_HOLD',
+  DISCONTINUED: 'DISCONTINUED',
   SUSPENDED: 'SUSPENDED',
   INACTIVE: 'INACTIVE',
 } as const;
 
 export type UserStatus = (typeof USER_STATUS)[keyof typeof USER_STATUS];
+
+/**
+ * Student statuses that block sign-in. ON_HOLD pauses an account without
+ * deleting anything; DISCONTINUED ends the student's time with the institute.
+ */
+export const BLOCKING_USER_STATUSES: string[] = [
+  USER_STATUS.ON_HOLD,
+  USER_STATUS.DISCONTINUED,
+  USER_STATUS.SUSPENDED,
+  USER_STATUS.INACTIVE,
+];
+
+/** Statuses an admin can pick from the quick status control. */
+export const SELECTABLE_USER_STATUSES = [
+  USER_STATUS.ACTIVE,
+  USER_STATUS.ON_HOLD,
+  USER_STATUS.DISCONTINUED,
+] as const;
+
+/** Human labels used by notifications and API messages. */
+export const USER_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: 'Active',
+  ON_HOLD: 'On hold',
+  DISCONTINUED: 'Discontinued',
+  SUSPENDED: 'Suspended',
+  INACTIVE: 'Inactive',
+};
 
 export const GENDERS = {
   MALE: 'MALE',
@@ -115,3 +144,49 @@ export const VIDEO_PROVIDERS = {
 } as const;
 
 export type VideoProvider = (typeof VIDEO_PROVIDERS)[keyof typeof VIDEO_PROVIDERS];
+
+/**
+ * Every course ends with the same four career milestones. They are provisioned
+ * automatically so admins only have to add the lesson content (videos, files)
+ * inside them. `STANDARD` is a normal teaching module.
+ */
+export const MODULE_KIND = {
+  STANDARD: 'STANDARD',
+  PROJECT_PRESENTATION: 'PROJECT_PRESENTATION',
+  MOCK_INTERVIEW: 'MOCK_INTERVIEW',
+  CAREER_EVALUATION: 'CAREER_EVALUATION',
+  INTERNSHIP: 'INTERNSHIP',
+} as const;
+
+export type ModuleKind = (typeof MODULE_KIND)[keyof typeof MODULE_KIND];
+
+export const CAREER_MILESTONES: {
+  kind: ModuleKind;
+  title: string;
+  description: string;
+}[] = [
+  {
+    kind: MODULE_KIND.PROJECT_PRESENTATION,
+    title: 'Project Presentation',
+    description:
+      'Showcase your capstone project to mentors and peers with a live demo and walkthrough.',
+  },
+  {
+    kind: MODULE_KIND.MOCK_INTERVIEW,
+    title: 'Mock Interview',
+    description:
+      'Practise technical and HR interviews with structured feedback from your mentor.',
+  },
+  {
+    kind: MODULE_KIND.CAREER_EVALUATION,
+    title: 'Career Evaluation Program',
+    description:
+      'A guided assessment of your strengths, goals and readiness for the job market.',
+  },
+  {
+    kind: MODULE_KIND.INTERNSHIP,
+    title: 'Internship',
+    description:
+      'Apply your skills in a real workplace and log your internship deliverables here.',
+  },
+];

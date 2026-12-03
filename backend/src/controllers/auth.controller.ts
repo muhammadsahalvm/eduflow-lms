@@ -9,7 +9,7 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../servic
 import { logActivity } from '../services/activity.service';
 import { emailTemplates, sendEmail } from '../services/email.service';
 import { createNotification } from '../services/notification.service';
-import { ACTIVITY_TYPE } from '../constants/enums';
+import { ACTIVITY_TYPE, BLOCKING_USER_STATUSES, USER_STATUS } from '../constants/enums';
 import type { LoginInput } from '../validators/auth.schema';
 
 const ACCESS_TOKEN_COOKIE = 'eduflow_access';
@@ -49,10 +49,16 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.unauthorized('Invalid credentials.');
   }
 
-  if (user.status === 'SUSPENDED') {
+  if (user.status === USER_STATUS.ON_HOLD) {
+    throw ApiError.forbidden('Your account is on hold. Contact the administrator.');
+  }
+  if (user.status === USER_STATUS.DISCONTINUED) {
+    throw ApiError.forbidden('Your enrolment has been discontinued. Contact the administrator.');
+  }
+  if (user.status === USER_STATUS.SUSPENDED) {
     throw ApiError.forbidden('Your account has been suspended. Contact the administrator.');
   }
-  if (user.status === 'INACTIVE') {
+  if (user.status === USER_STATUS.INACTIVE) {
     throw ApiError.unauthorized('Your account is inactive.');
   }
 
@@ -111,8 +117,17 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
   if (!user || user.refreshToken !== token) {
     throw ApiError.unauthorized('Refresh token revoked.');
   }
-  if (user.status === 'SUSPENDED') {
-    throw ApiError.forbidden('Your account has been suspended.');
+  if (BLOCKING_USER_STATUSES.includes(user.status)) {
+    if (user.status === USER_STATUS.ON_HOLD) {
+      throw ApiError.forbidden('Your account is on hold.');
+    }
+    if (user.status === USER_STATUS.DISCONTINUED) {
+      throw ApiError.forbidden('Your enrolment has been discontinued.');
+    }
+    if (user.status === USER_STATUS.SUSPENDED) {
+      throw ApiError.forbidden('Your account has been suspended.');
+    }
+    throw ApiError.unauthorized('Your account is inactive.');
   }
 
   const accessToken = signAccessToken(user.id, user.role as 'ADMIN' | 'MENTOR' | 'STUDENT');

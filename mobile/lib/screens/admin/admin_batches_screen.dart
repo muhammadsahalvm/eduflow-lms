@@ -138,16 +138,56 @@ class _AdminBatchesScreenState extends State<AdminBatchesScreen>
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TabBar(
-          controller: _tabs,
-          labelColor: AppColors.primaryDark,
-          unselectedLabelColor: AppColors.muted,
-          indicatorColor: AppColors.primary,
-          tabs: const [
-            Tab(text: 'Batches'),
-            Tab(text: 'Mentors'),
-            Tab(text: 'Courses'),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+          child: Column(
+            children: [
+              AnimatedBuilder(
+                animation: _tabs,
+                builder: (context, _) {
+                  const titles = [
+                    ('Cohorts', 'Batches', 'Create cohorts and track learners.'),
+                    ('People', 'Mentors', 'Assign mentors to guide each batch.'),
+                    (
+                      'Curriculum',
+                      'Courses',
+                      'The course catalog available to batches.',
+                    ),
+                  ];
+                  final item = titles[_tabs.index.clamp(0, 2)];
+                  return PageHero(
+                    eyebrow: item.$1,
+                    title: item.$2,
+                    subtitle: item.$3,
+                  );
+                },
+              ),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: TabBar(
+                  controller: _tabs,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppColors.muted,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  dividerColor: Colors.transparent,
+                  tabs: const [
+                    Tab(height: 34, text: 'Batches'),
+                    Tab(height: 34, text: 'Mentors'),
+                    Tab(height: 34, text: 'Courses'),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: TabBarView(
@@ -199,9 +239,11 @@ class _ListFuture<T> extends StatelessWidget {
       }
       if (snapshot.data!.isEmpty) return EmptyView(empty);
       return RefreshIndicator(
+        color: AppColors.accent,
+        backgroundColor: AppColors.surface,
         onRefresh: () async => onRetry(),
         child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
           itemCount: snapshot.data!.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) => tile(snapshot.data![index]),
@@ -236,19 +278,25 @@ class _BatchList extends StatelessWidget {
       }
       final batches = snapshot.data!;
       return RefreshIndicator(
+        color: AppColors.accent,
+        backgroundColor: AppColors.surface,
         onRefresh: () async => onReload(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
           children: [
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 onPressed: onCreate,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded),
                 label: const Text('New batch'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             if (batches.isEmpty)
               const EmptyView(
                 'No batches yet.',
@@ -278,32 +326,128 @@ class _BatchTile extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      onTap: onOpen,
-      leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
-      title: Text(
-        batch.name,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-      ),
-      subtitle: Text(
-        '${batch.code.isEmpty ? 'No code' : batch.code} · ${batch.courseTitle} · ${batch.mentorName ?? 'No mentor'}\n${batch.scheduleLabel}',
-        style: AppTextStyles.caption,
-      ),
-      isThreeLine: true,
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            '${batch.studentCount}',
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+  Widget build(BuildContext context) => SoftCard(
+    padding: const EdgeInsets.fromLTRB(14, 14, 12, 13),
+    onTap: onOpen,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const IconBadge(
+          icon: Icons.groups_outlined,
+          color: AppColors.accent,
+          tint: AppColors.accentSoft,
+          size: 42,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      batch.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyStrong.copyWith(fontSize: 14),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  StatusChip.status(batch.status),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                batch.courseTitle.isEmpty ? 'No course set' : batch.courseTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(fontSize: 11.5),
+              ),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _MetaChip(
+                    icon: Icons.tag_rounded,
+                    label: batch.code.isEmpty ? 'No code' : batch.code,
+                  ),
+                  _MetaChip(
+                    icon: Icons.people_alt_outlined,
+                    label: '${batch.studentCount} students',
+                  ),
+                  _MetaChip(
+                    icon: Icons.workspace_premium_outlined,
+                    label: batch.mentorName ?? 'No mentor',
+                  ),
+                ],
+              ),
+              if (batch.scheduleLabel.isNotEmpty) ...[
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 13,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        batch.scheduleLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption.copyWith(fontSize: 10.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ),
-          Text('students', style: AppTextStyles.caption),
-        ],
-      ),
+        ),
+        const SizedBox(width: 4),
+        const Padding(
+          padding: EdgeInsets.only(top: 14),
+          child: Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: AppColors.muted,
+          ),
+        ),
+      ],
     ),
   );
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.muted),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MentorList extends StatelessWidget {
@@ -331,19 +475,25 @@ class _MentorList extends StatelessWidget {
       }
       final mentors = snapshot.data!;
       return RefreshIndicator(
+        color: AppColors.accent,
+        backgroundColor: AppColors.surface,
         onRefresh: () async => onReload(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
           children: [
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 onPressed: onCreate,
-                icon: const Icon(Icons.person_add_outlined),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
                 label: const Text('New mentor'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             if (mentors.isEmpty)
               const EmptyView(
                 'No mentors yet.',
@@ -372,19 +522,40 @@ class _MentorTile extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      onTap: onOpen,
-      leading: Avatar(mentor.name),
-      title: Text(
-        mentor.name,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-      ),
-      subtitle: Text(
-        '${mentor.email}, ${mentor.department ?? 'Mentor'}',
-        style: AppTextStyles.caption,
-      ),
-      trailing: Chip(label: Text('${mentor.batchCount ?? 0} batches')),
+  Widget build(BuildContext context) => SoftCard(
+    padding: const EdgeInsets.all(14),
+    onTap: onOpen,
+    child: Row(
+      children: [
+        Avatar(mentor.name, radius: 22),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                mentor.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodyStrong.copyWith(fontSize: 14),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${mentor.email} · ${mentor.department ?? 'Mentor'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        PillTag(
+          '${mentor.batchCount ?? 0} batches',
+          color: AppColors.chartPurple,
+          tint: const Color(0xFFF3E9FE),
+        ),
+      ],
     ),
   );
 }
@@ -395,19 +566,47 @@ class _CourseTile extends StatelessWidget {
   final CourseProgress course;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: const Icon(Icons.menu_book_outlined, color: AppColors.secondary),
-      title: Text(
-        course.title,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+  Widget build(BuildContext context) {
+    return SoftCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          IconBadge(
+            icon: Icons.menu_book_outlined,
+            color: AppColors.chartBlue,
+            tint: AppColors.infoSoft,
+            size: 42,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  course.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyStrong.copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Course in the catalog',
+                  style: AppTextStyles.caption.copyWith(fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${course.percent}%',
+            style: AppTextStyles.bodyStrong.copyWith(
+              fontSize: 12,
+              color: AppColors.accent,
+            ),
+          ),
+        ],
       ),
-      subtitle: const Text(
-        'Course in the catalog',
-        style: AppTextStyles.caption,
-      ),
-    ),
-  );
+    );
+  }
 }
 
 String _isoDate(DateTime date) =>

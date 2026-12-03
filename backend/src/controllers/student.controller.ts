@@ -9,6 +9,7 @@ import * as announcementService from '../services/announcement.service';
 import * as studentService from '../services/student.service';
 import * as feeService from '../services/fee.service';
 import * as accessService from '../services/access.service';
+import * as courseService from '../services/course.service';
 import { storeUpload } from '../services/upload.service';
 
 const requireStudentId = (req: Request): string => {
@@ -111,6 +112,25 @@ export const getCourse = asyncHandler(async (req: Request, res: Response) => {
       completedLessons: progress.filter((item) => item.completed).length,
     },
   });
+});
+
+export const getExploreCourses = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  res.json({ success: true, data: await courseService.exploreForStudent(studentId) });
+});
+
+export const getCoursePreview = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  res.json({
+    success: true,
+    data: await courseService.getCoursePreview(studentId, req.params.id),
+  });
+});
+
+export const expressCourseInterest = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  const result = await courseService.expressCourseInterest(studentId, req.params.id);
+  res.json({ success: true, message: result.message, data: result });
 });
 
 // ---------------- Fees ----------------

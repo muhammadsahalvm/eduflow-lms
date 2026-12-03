@@ -62,15 +62,40 @@ class _MentorTasksScreenState extends State<MentorTasksScreen>
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TabBar(
-          controller: _tabs,
-          labelColor: AppColors.primaryDark,
-          unselectedLabelColor: AppColors.muted,
-          indicatorColor: AppColors.primary,
-          tabs: const [
-            Tab(text: 'Assignments'),
-            Tab(text: 'Announcements'),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+          child: Column(
+            children: [
+              PageHero(
+                eyebrow: 'Mentor toolkit',
+                title: 'Tasks',
+                subtitle: 'Publish work and keep your batches informed.',
+              ),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: TabBar(
+                  controller: _tabs,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppColors.muted,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  dividerColor: Colors.transparent,
+                  tabs: const [
+                    Tab(height: 34, text: 'Assignments'),
+                    Tab(height: 34, text: 'Announcements'),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: TabBarView(
@@ -106,35 +131,60 @@ class _MentorTasksScreenState extends State<MentorTasksScreen>
                         );
                       }
                       return RefreshIndicator(
+                        color: AppColors.accent,
+                        backgroundColor: AppColors.surface,
                         onRefresh: () async => _reload(),
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
                           itemCount: assignments.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final assignment = assignments[index];
-                            return Card(
-                              child: ListTile(
-                                onTap: () => _openAssignment(assignment),
-                                leading: const Icon(
-                                  Icons.assignment_outlined,
-                                  color: AppColors.ink2,
-                                ),
-                                title: Text(
-                                  assignment.title,
-                                  style: AppTextStyles.body.copyWith(
-                                    fontWeight: FontWeight.w600,
+                            return SoftCard(
+                              padding: const EdgeInsets.all(15),
+                              onTap: () => _openAssignment(assignment),
+                              child: Row(
+                                children: [
+                                  const IconBadge(
+                                    icon: Icons.assignment_outlined,
+                                    color: AppColors.chartBlue,
+                                    tint: AppColors.infoSoft,
+                                    size: 42,
                                   ),
-                                ),
-                                subtitle: Text(
-                                  '${assignment.batchName ?? ''}, due ${Fmt.date(assignment.dueDate)}',
-                                ),
-                                trailing: Chip(
-                                  label: Text(
-                                    '${assignment.submissionCount ?? 0} submitted',
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          assignment.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.bodyStrong
+                                              .copyWith(fontSize: 14),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${assignment.batchName ?? 'Batch'} · '
+                                          'due ${Fmt.date(assignment.dueDate)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.caption
+                                              .copyWith(fontSize: 11.5),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  PillTag(
+                                    '${assignment.submissionCount ?? 0}',
+                                    icon: Icons.upload_file_outlined,
+                                    color: AppColors.chartPurple,
+                                    tint: const Color(0xFFF3E9FE),
+                                  ),
+                                ],
                               ),
                             );
                           },
@@ -169,24 +219,54 @@ class _MentorTasksScreenState extends State<MentorTasksScreen>
                         );
                       }
                       return ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
                         itemCount: snapshot.data!.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final notice = snapshot.data![index];
-                          return Card(
-                            child: ListTile(
-                              title: Text(
-                                notice.title,
-                                style: AppTextStyles.body.copyWith(
-                                  fontWeight: FontWeight.w600,
+                          return SoftCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const IconBadge(
+                                      icon: Icons.campaign_outlined,
+                                      color: AppColors.accent,
+                                      tint: AppColors.accentSoft,
+                                      size: 40,
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Expanded(
+                                      child: Text(
+                                        notice.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.bodyStrong
+                                            .copyWith(fontSize: 14),
+                                      ),
+                                    ),
+                                    Text(
+                                      Fmt.relative(notice.createdAt),
+                                      style: AppTextStyles.caption.copyWith(
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              subtitle: Text(
-                                '${notice.content}\n${Fmt.relative(notice.createdAt)}',
-                                maxLines: 3,
-                              ),
-                              isThreeLine: true,
+                                const SizedBox(height: 10),
+                                Text(
+                                  notice.content,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontSize: 12.5,
+                                    color: AppColors.ink2,
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         },
@@ -215,11 +295,12 @@ class _MentorTasksScreenState extends State<MentorTasksScreen>
     required VoidCallback onPressed,
   }) {
     return Positioned(
-      right: 16,
+      right: 20,
       bottom: 16,
       child: FloatingActionButton(
         heroTag: heroTag,
         tooltip: label,
+        elevation: 2,
         onPressed: onPressed,
         child: Icon(icon),
       ),

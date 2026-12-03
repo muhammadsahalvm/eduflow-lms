@@ -26,7 +26,9 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = widget.repo.report());
+  void _reload() => setState(() {
+    _future = widget.repo.report();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,16 +37,16 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PageHero(
-            eyebrow: 'Mentor workspace',
+            eyebrow: 'Your learners',
             title: 'Students',
-            subtitle: 'Search your batches, then open only what you need.',
+            subtitle: 'Search your batches and open only what you need.',
           ),
           TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               hintText: 'Search name, email or admission number',
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Icons.search_rounded),
               isDense: true,
             ),
           ),
@@ -79,42 +81,75 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
                   );
                 }
                 return RefreshIndicator(
+                  color: AppColors.accent,
+                  backgroundColor: AppColors.surface,
                   onRefresh: () async => _reload(),
                   child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 8),
                     itemCount: students.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final student = students[index];
-                      return Card(
-                        child: ListTile(
-                          onTap: () => _openSummary(student),
-                          leading: Avatar(student.name),
-                          title: Text(
-                            student.name,
-                            style: AppTextStyles.body.copyWith(
-                              fontWeight: FontWeight.w600,
+                      final attendance = student.stats.attendancePercent;
+                      return SoftCard(
+                        padding: const EdgeInsets.all(14),
+                        onTap: () => _openSummary(student),
+                        child: Row(
+                          children: [
+                            Avatar(student.name, radius: 23),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    student.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodyStrong.copyWith(
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${student.batchName ?? 'No batch'} · '
+                                    '${student.admissionNumber}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption.copyWith(
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ProgressLine(
+                                          attendance,
+                                          height: 5,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '$attendance%',
+                                        style: AppTextStyles.caption.copyWith(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.accent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            '${student.batchName ?? 'No batch'}, '
-                            '${student.admissionNumber}',
-                          ),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '${student.stats.attendancePercent}%',
-                                style: AppTextStyles.body.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const Text(
-                                'attendance',
-                                style: AppTextStyles.caption,
-                              ),
-                            ],
-                          ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: AppColors.muted,
+                            ),
+                          ],
                         ),
                       );
                     },
