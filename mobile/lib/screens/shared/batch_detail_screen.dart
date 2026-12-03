@@ -41,7 +41,9 @@ class _BatchDetailScreenState extends State<BatchDetailScreen> {
     _future = widget.detail();
   }
 
-  void _reload() => setState(() => _future = widget.detail());
+  void _reload() => setState(() {
+      _future = widget.detail();
+    });
 
   Future<void> _assignStudents(List<StudentRow> existing) async {
     final callback = widget.onAssignStudents;

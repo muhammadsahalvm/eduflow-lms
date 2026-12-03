@@ -507,7 +507,9 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
 
   void _load() {
     if (!mounted) return;
-    setState(() => _future = widget.repo.student(widget.studentId));
+    setState(() {
+      _future = widget.repo.student(widget.studentId);
+    });
   }
 
   Future<bool> _confirm(String title, String message) async {

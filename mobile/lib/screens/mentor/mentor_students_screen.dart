@@ -26,7 +26,9 @@ class _MentorStudentsScreenState extends State<MentorStudentsScreen> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = widget.repo.report());
+  void _reload() => setState(() {
+      _future = widget.repo.report();
+    });
 
   @override
   Widget build(BuildContext context) {

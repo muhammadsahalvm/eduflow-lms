@@ -37,7 +37,9 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
   Future<void> _loadBatches() async {
     if (!mounted) return;
     final future = widget.repo.batches();
-    setState(() => _batchesFuture = future);
+    setState(() {
+      _batchesFuture = future;
+    });
     try {
       final batches = await future;
       if (!mounted) return;

@@ -37,7 +37,9 @@ class _MentorBatchesScreenState extends State<MentorBatchesScreen> {
     }
   }
 
-  void _reload() => setState(() => _future = widget.repo.batches());
+  void _reload() => setState(() {
+      _future = widget.repo.batches();
+    });
 
   Future<void> _openBatch(BatchRow batch) async {
     final changed = await Navigator.of(context).push<bool>(

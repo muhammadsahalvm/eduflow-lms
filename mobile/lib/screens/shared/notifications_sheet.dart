@@ -47,7 +47,9 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = widget.repo.notifications());
+  void _reload() => setState(() {
+      _future = widget.repo.notifications();
+    });
 
   Future<void> _markRead(Notice notice) async {
     if (notice.isRead || _busy.contains(notice.id)) return;

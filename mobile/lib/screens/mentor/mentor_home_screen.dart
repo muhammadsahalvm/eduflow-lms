@@ -40,13 +40,17 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
     _future = widget.repo.dashboard();
   }
 
-  void _reload() => setState(() => _future = widget.repo.dashboard());
+  void _reload() => setState(() {
+      _future = widget.repo.dashboard();
+    });
 
   void _go(AppSection section) => widget.onNavigate?.call(section);
 
   Future<void> _refresh() async {
     final future = widget.repo.dashboard();
-    setState(() => _future = future);
+    setState(() {
+      _future = future;
+    });
     try {
       await future;
     } on Object {

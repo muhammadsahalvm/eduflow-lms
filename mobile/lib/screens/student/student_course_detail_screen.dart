@@ -32,7 +32,9 @@ class _StudentCourseDetailScreenState extends State<StudentCourseDetailScreen> {
   }
 
   void _reload() =>
-      setState(() => _future = widget.repo.course(widget.courseId));
+      setState(() {
+      _future = widget.repo.course(widget.courseId);
+    });
 
   @override
   Widget build(BuildContext context) {

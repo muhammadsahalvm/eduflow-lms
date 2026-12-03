@@ -25,7 +25,9 @@ class _StudentCoursesScreenState extends State<StudentCoursesScreen> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = widget.repo.courses());
+  void _reload() => setState(() {
+      _future = widget.repo.courses();
+    });
 
   Future<void> _openCourse(Course course) async {
     await Navigator.of(context).push(
