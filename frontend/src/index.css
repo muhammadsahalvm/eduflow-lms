@@ -25,9 +25,11 @@
   --color-popover-foreground: var(--ef-ink);
   --color-primary: var(--ef-signal);
   --color-primary-foreground: var(--ef-signal-ink);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-primary-active: var(--brand-primary-active);
   --color-secondary: var(--status-neutral-soft);
   --color-secondary-foreground: var(--status-neutral-ink);
-  --color-muted: var(--ef-paper-2);
+  --color-muted: var(--ef-paper-3);
   --color-muted-foreground: var(--ef-muted);
   --color-accent: var(--ef-signal);
   --color-accent-foreground: var(--ef-signal-ink);
@@ -58,14 +60,14 @@
   --color-brand: var(--ef-brand);
 
   --color-border: var(--ef-rule);
-  --color-input: var(--ef-muted);
+  --color-input: var(--ef-rule-2);
   --color-ring: var(--ef-focus);
   --color-chart-1: var(--ef-signal);
   --color-chart-2: var(--status-info);
   --color-chart-3: var(--status-positive);
   --color-chart-4: var(--status-caution);
   --color-chart-5: var(--status-negative);
-  --color-sidebar: var(--ef-paper-2);
+  --color-sidebar: var(--surface-sidebar);
   --color-sidebar-foreground: var(--ef-ink);
   --color-sidebar-primary: var(--ef-signal);
   --color-sidebar-primary-foreground: var(--ef-signal-ink);
@@ -74,13 +76,13 @@
   --color-sidebar-border: var(--ef-rule);
   --color-sidebar-ring: var(--ef-focus);
 
-  --radius-sm: var(--radius-pill);
-  --radius-md: var(--radius-card);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
   --radius-lg: var(--radius-card);
   --radius-xl: var(--radius-card);
-  --shadow-e1: none;
-  --shadow-e2: none;
-  --shadow-e3: none;
+  --shadow-e1: var(--shadow-button);
+  --shadow-e2: var(--shadow-card);
+  --shadow-e3: var(--shadow-raised);
 }
 
 @layer base {

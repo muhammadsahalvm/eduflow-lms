@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/sheet"
 import { SidebarContent } from "@/components/layout/Sidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
-import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { UserMenu } from "@/components/layout/UserMenu"
 import { BrandLogo } from "@/components/layout/BrandLogo"
 import { NAV_ITEMS } from "@/lib/nav"
@@ -49,7 +48,6 @@ export function AppLayout() {
             <BrandLogo size={24} />
           </button>
           <div className="flex-1" />
-          <ThemeToggle />
           <UserMenu />
         </header>
         <main key={location.pathname} className="animate-page flex-1 p-4 pb-28 lg:p-6 lg:pb-6">

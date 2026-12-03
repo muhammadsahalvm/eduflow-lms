@@ -33,7 +33,7 @@ export function BottomNav({ entries }: BottomNavProps) {
 
   return (
     <>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur lg:hidden animate-nav-in pb-safe">
+      <nav className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-3xl rounded-[28px] border border-border bg-background/95 p-2 shadow-(--shadow-raised) backdrop-blur lg:hidden animate-nav-in pb-safe">
         <div className="grid auto-cols-fr grid-flow-col">
           {primary.map((entry) => {
             const Icon = entry.icon

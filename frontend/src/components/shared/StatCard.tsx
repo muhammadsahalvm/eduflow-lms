@@ -25,6 +25,7 @@ interface StatCardProps {
   trend?: string
   trendDirection?: "up" | "down"
   tone?: StatTone
+  compact?: boolean
   className?: string
   to?: string
 }
@@ -37,17 +38,18 @@ export function StatCard({
   trend,
   trendDirection = "up",
   tone = "primary",
+  compact = false,
   className,
   to,
 }: StatCardProps) {
   const content = (
-    <CardContent className="p-5">
+    <CardContent className={compact ? "p-3 sm:p-4" : "p-5"}>
       <div className="flex items-start justify-between gap-3">
         <p className="label-micro text-muted-foreground">{title}</p>
-        <Icon className={cn("size-9 shrink-0 rounded-md p-2", TONE_STYLES[tone])} />
+        <Icon className={cn(compact ? "size-8 shrink-0 rounded-md p-1.5" : "size-9 shrink-0 rounded-md p-2", TONE_STYLES[tone])} />
       </div>
-      <p className="stat-value mt-3 text-foreground">{value}</p>
-      <div className="mt-2.5">
+      <p className={cn("stat-value text-foreground", compact ? "mt-1 text-xl" : "mt-3")}>{value}</p>
+      <div className={compact ? "mt-1" : "mt-2.5"}>
         {trend ? (
           <span
             className={cn(
@@ -73,6 +75,7 @@ export function StatCard({
 
   const cardClass = cn(
     "group transition-colors",
+    compact && "py-0",
     to && "cursor-pointer  hover:border-primary/40 ",
     className
   )
