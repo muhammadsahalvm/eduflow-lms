@@ -4,6 +4,7 @@ import { ApiError } from '../utils/ApiError';
 import { verifyAccessToken } from '../services/token.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import type { Role } from '../constants/enums';
+import { BLOCKING_USER_STATUSES, USER_STATUS } from '../constants/enums';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -56,8 +57,17 @@ export const authenticate = asyncHandler(
       throw ApiError.unauthorized('User account no longer exists.');
     }
 
-    if (user.status === 'SUSPENDED') {
-      throw ApiError.forbidden('Your account has been suspended. Contact the administrator.');
+    if (BLOCKING_USER_STATUSES.includes(user.status)) {
+      if (user.status === USER_STATUS.ON_HOLD) {
+        throw ApiError.forbidden('Your account is on hold. Contact the administrator.');
+      }
+      if (user.status === USER_STATUS.DISCONTINUED) {
+        throw ApiError.forbidden('Your enrolment has been discontinued. Contact the administrator.');
+      }
+      if (user.status === USER_STATUS.SUSPENDED) {
+        throw ApiError.forbidden('Your account has been suspended. Contact the administrator.');
+      }
+      throw ApiError.unauthorized('Your account is inactive.');
     }
 
     req.user = {

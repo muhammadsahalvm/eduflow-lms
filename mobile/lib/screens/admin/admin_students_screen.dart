@@ -68,6 +68,20 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          PageHero(
+            eyebrow: 'People',
+            title: 'Students',
+            subtitle: 'Search, onboard and manage every learner.',
+            action: FilledButton.icon(
+              onPressed: () => _showAddStudent(),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+              label: const Text('Add'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+            ),
+          ),
           Row(
             children: [
               Expanded(
@@ -76,36 +90,24 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                   onSubmitted: (_) => _reload(),
                   decoration: const InputDecoration(
                     hintText: 'Search name, email or admission no.',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(Icons.search_rounded),
                     isDense: true,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton.filledTonal(
-                onPressed: _reload,
-                icon: const Icon(Icons.search),
-                tooltip: 'Search',
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: IconButton.filled(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.tune_rounded, size: 20),
+                  tooltip: 'Search',
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Student directory',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              FilledButton.icon(
-                onPressed: () => _showAddStudent(),
-                icon: const Icon(Icons.person_add_alt, size: 18),
-                label: const Text('Add student'),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Expanded(
             child: FutureBuilder<Paged<StudentRow>>(
               future: _future,
@@ -130,28 +132,62 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                   );
                 }
                 return RefreshIndicator(
+                  color: AppColors.accent,
+                  backgroundColor: AppColors.surface,
                   onRefresh: () async => _reload(),
                   child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 8),
                     itemCount: students.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final student = students[index];
-                      return Card(
-                        child: ListTile(
-                          onTap: () => _openDetail(student),
-                          leading: Avatar(student.name),
-                          title: Text(
-                            student.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
+                      final name = student.name.isEmpty
+                          ? student.email
+                          : student.name;
+                      return SoftCard(
+                        padding: const EdgeInsets.all(14),
+                        onTap: () => _openDetail(student),
+                        child: Row(
+                          children: [
+                            Avatar(name, radius: 23),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodyStrong.copyWith(
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [
+                                      if (student.admissionNumber.isNotEmpty)
+                                        student.admissionNumber,
+                                      student.email,
+                                    ].join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption.copyWith(
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            '${student.admissionNumber}, ${student.email}',
-                          ),
-                          trailing: StatusChip.status(student.status),
-                          isThreeLine: true,
+                            const SizedBox(width: 8),
+                            StatusChip.status(student.status),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: AppColors.muted,
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -189,6 +225,7 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _admissionNumber = TextEditingController();
   final _phone = TextEditingController();
   final _parentName = TextEditingController();
   final _parentPhone = TextEditingController();
@@ -208,6 +245,8 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
       'fullName': _name.text.trim(),
       'email': _email.text.trim(),
       if (_password.text.isNotEmpty) 'password': _password.text,
+      if (_admissionNumber.text.trim().isNotEmpty)
+        'admissionNumber': _admissionNumber.text.trim(),
       'phone': _phone.text.trim(),
       'parentName': _parentName.text.trim(),
       'parentPhone': _parentPhone.text.trim(),
@@ -234,6 +273,7 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _admissionNumber.dispose();
     _phone.dispose();
     _parentName.dispose();
     _parentPhone.dispose();
@@ -291,6 +331,20 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'Required'
                               : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _admissionNumber,
+                          'Student ID',
+                          Icons.badge_outlined,
+                        ),
+                        const SizedBox(height: 4),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Admission number on reports. Leave blank to generate one automatically.',
+                            style: AppTextStyles.caption,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         _field(
@@ -477,6 +531,289 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
   }
 }
 
+class _EditStudentDialog extends StatefulWidget {
+  const _EditStudentDialog({required this.repo, required this.student});
+
+  final AdminRepository repo;
+  final StudentDetail student;
+
+  @override
+  State<_EditStudentDialog> createState() => _EditStudentDialogState();
+}
+
+class _EditStudentDialogState extends State<_EditStudentDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.student.name);
+  late final _admissionNumber = TextEditingController(
+    text: widget.student.admissionNumber,
+  );
+  late final _phone = TextEditingController(text: widget.student.phone ?? '');
+  late final _address = TextEditingController(text: widget.student.address ?? '');
+  late final _parentName = TextEditingController(
+    text: widget.student.parentName ?? '',
+  );
+  late final _parentPhone = TextEditingController(
+    text: widget.student.parentPhone ?? '',
+  );
+  late final _emergencyContact = TextEditingController(
+    text: widget.student.emergencyContact ?? '',
+  );
+  String? _gender;
+  String? _dateOfBirth;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _gender = widget.student.gender;
+    _dateOfBirth = widget.student.dateOfBirth?.split('T').first;
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final payload = <String, dynamic>{
+      'fullName': _name.text.trim(),
+      if (_admissionNumber.text.trim().isNotEmpty)
+        'admissionNumber': _admissionNumber.text.trim(),
+      'phone': _phone.text.trim(),
+      'address': _address.text.trim(),
+      'parentName': _parentName.text.trim(),
+      'parentPhone': _parentPhone.text.trim(),
+      'emergencyContact': _emergencyContact.text.trim(),
+      if (_gender != null) 'gender': _gender,
+      if (_dateOfBirth != null) 'dateOfBirth': _dateOfBirth,
+    }..removeWhere((key, value) => value is String && value.isEmpty);
+    try {
+      await widget.repo.updateStudent(widget.student.id, payload);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _admissionNumber.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _parentName.dispose();
+    _parentPhone.dispose();
+    _emergencyContact.dispose();
+    super.dispose();
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    IconData icon, {
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_saving,
+      child: Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Edit student',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      children: [
+                        _field(
+                          _name,
+                          'Full name',
+                          Icons.person_outline,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Required'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _admissionNumber,
+                          'Student ID',
+                          Icons.badge_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(_phone, 'Phone number', Icons.phone_outlined),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _gender,
+                          decoration: const InputDecoration(
+                            labelText: 'Gender',
+                            prefixIcon: Icon(Icons.wc_outlined),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'MALE',
+                              child: Text('Male'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'FEMALE',
+                              child: Text('Female'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'OTHER',
+                              child: Text('Other'),
+                            ),
+                          ],
+                          onChanged: (value) => setState(() => _gender = value),
+                        ),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          onTap: () async {
+                            final now = DateTime.now();
+                            final initial = DateTime.tryParse(
+                              _dateOfBirth ?? '',
+                            );
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: initial ?? DateTime(now.year - 17),
+                              firstDate: DateTime(1990),
+                              lastDate: now,
+                            );
+                            if (picked != null && mounted) {
+                              setState(
+                                () => _dateOfBirth = picked
+                                    .toIso8601String()
+                                    .split('T')
+                                    .first,
+                              );
+                            }
+                          },
+                          child: InputDecorator(
+                            decoration: const InputDecoration(
+                              labelText: 'Date of birth',
+                              prefixIcon: Icon(Icons.cake_outlined),
+                            ),
+                            child: Text(
+                              _dateOfBirth ?? 'Select date',
+                              style: TextStyle(
+                                color: _dateOfBirth == null
+                                    ? AppColors.muted
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _address,
+                          'Address',
+                          Icons.location_on_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _parentName,
+                          "Parent's name",
+                          Icons.family_restroom_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _parentPhone,
+                          "Parent's phone",
+                          Icons.contact_phone_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        _field(
+                          _emergencyContact,
+                          'Emergency contact',
+                          Icons.health_and_safety_outlined,
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            style: const TextStyle(
+                              color: AppColors.danger,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.accentInk,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Save changes'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StudentDetailDialog extends StatefulWidget {
   const _StudentDetailDialog({
     required this.repo,
@@ -552,6 +889,36 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
     } finally {
       if (mounted) setState(() => _busy = null);
     }
+  }
+
+  Future<void> _showEdit(StudentDetail student) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _EditStudentDialog(repo: widget.repo, student: student),
+    );
+    if (saved == true && mounted) {
+      widget.onChanged();
+      _load();
+    }
+  }
+
+  Future<void> _changeStatus(StudentDetail student, String status) async {
+    const labels = {
+      'ACTIVE': 'Active',
+      'ON_HOLD': 'On hold',
+      'DISCONTINUED': 'Discontinued',
+    };
+    final confirmed = await _confirm(
+      'Mark ${labels[status] ?? status}?',
+      status == 'ACTIVE'
+          ? '${student.name} will be able to sign in again.'
+          : '${student.name} will not be able to sign in until their status is changed again.',
+    );
+    if (!mounted || !confirmed) return;
+    await _act(
+      () => widget.repo.setStatus(student.id, status),
+      'status',
+    );
   }
 
   @override
@@ -695,35 +1062,41 @@ class _StudentDetailDialogState extends State<_StudentDetailDialog> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      OutlinedButton(
+                      OutlinedButton.icon(
                         onPressed: _busy != null
                             ? null
-                            : () async {
-                                final activate = student.status != 'ACTIVE';
-                                final confirmed = await _confirm(
-                                  activate
-                                      ? 'Activate student?'
-                                      : 'Suspend student?',
-                                  activate
-                                      ? '${student.name} will be able to sign in again.'
-                                      : '${student.name} will no longer be able to sign in.',
-                                );
-                                if (!mounted || !confirmed) return;
-                                await _act(
-                                  () => widget.repo.setStatus(
-                                    student.id,
-                                    activate ? 'ACTIVE' : 'SUSPENDED',
-                                  ),
-                                  'status',
-                                );
+                            : () => _showEdit(student),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit'),
+                      ),
+                      DropdownButton<String>(
+                        hint: const Text('Change status'),
+                        value: const ['ACTIVE', 'ON_HOLD', 'DISCONTINUED']
+                                .contains(student.status)
+                            ? student.status
+                            : null,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'ACTIVE',
+                            child: Text('Active'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'ON_HOLD',
+                            child: Text('On hold'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'DISCONTINUED',
+                            child: Text('Discontinued'),
+                          ),
+                        ],
+                        onChanged: _busy != null
+                            ? null
+                            : (value) {
+                                if (value == null || value == student.status) {
+                                  return;
+                                }
+                                _changeStatus(student, value);
                               },
-                        child: Text(
-                          _busy == 'status'
-                              ? 'Saving…'
-                              : (student.status == 'ACTIVE'
-                                    ? 'Suspend'
-                                    : 'Activate'),
-                        ),
                       ),
                       DropdownButton<String>(
                         hint: const Text('Assign batch'),

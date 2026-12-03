@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowLeft, Lock, ShieldCheck, UserRound, Wallet } from "lucide-react"
+import { ArrowLeft, Lock, Pencil, ShieldCheck, UserRound, Wallet } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
@@ -41,6 +41,7 @@ import type {
 
 const PAGE_SIZE = 10
 const METHODS = ["CASH", "UPI", "CARD", "BANK_TRANSFER", "CHEQUE", "OTHER"]
+const STUDENT_STATUSES = ["ACTIVE", "ON_HOLD", "DISCONTINUED"] as const
 
 export function AdminStudentDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -65,6 +66,9 @@ export function AdminStudentDetailPage() {
   const [note, setNote] = useState("")
   const [paidAt, setPaidAt] = useState("")
   const [saving, setSaving] = useState(false)
+  const [statusSaving, setStatusSaving] = useState(false)
+  const [idTarget, setIdTarget] = useState(false)
+  const [admissionNumber, setAdmissionNumber] = useState("")
   const [dirty, setDirty] = useState<Record<string, boolean>>({})
   const [items, setItems] = useState<StudentModuleAccessItem[]>([])
 
@@ -75,6 +79,10 @@ export function AdminStudentDetailPage() {
   useEffect(() => {
     if (fee.data) setTotalFee(String(fee.data.totalFee ?? 0))
   }, [fee.data])
+
+  useEffect(() => {
+    if (student.data) setAdmissionNumber(student.data.admissionNumber ?? "")
+  }, [student.data])
 
   if (!id) return null
   if (student.error) return <ErrorState message={student.error} onRetry={student.refetch} />
@@ -156,6 +164,44 @@ export function AdminStudentDetailPage() {
     }
   }
 
+  const changeStatus = async (nextStatus: string) => {
+    if (!nextStatus || nextStatus === s?.user.status) return
+    setStatusSaving(true)
+    try {
+      await api.patch(`/admin/students/${id}/status`, { status: nextStatus })
+      const labels: Record<string, string> = {
+        ACTIVE: "Student activated.",
+        ON_HOLD: "Student put on hold.",
+        DISCONTINUED: "Student discontinued.",
+      }
+      toast.success(labels[nextStatus] ?? "Status updated.")
+      student.refetch()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setStatusSaving(false)
+    }
+  }
+
+  const saveAdmissionNumber = async () => {
+    const value = admissionNumber.trim()
+    if (!value) {
+      toast.error("Student ID cannot be empty.")
+      return
+    }
+    setSaving(true)
+    try {
+      await api.patch(`/admin/students/${id}`, { admissionNumber: value })
+      toast.success("Student ID updated.")
+      student.refetch()
+      setIdTarget(false)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const paymentColumns: Column<FeePayment>[] = [
     { key: "date", header: "Date", cell: (row) => formatDate(row.paidAt) },
     { key: "amount", header: "Amount", cell: (row) => <span className="font-medium">{formatMoney(row.amount)}</span> },
@@ -203,9 +249,24 @@ export function AdminStudentDetailPage() {
                 Joined {formatDate(s.user.createdAt)} · Gender: {s.gender ?? "—"} · Admission: {s.admissionNumber}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate(`/admin/students/${id}`)}>
-                <UserRound className="size-4" /> Edit in list
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={s.user.status} onValueChange={(value) => void changeStatus(value ?? "")} disabled={statusSaving}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STUDENT_STATUSES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value === "ON_HOLD" ? "On hold" : value[0] + value.slice(1).toLowerCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" onClick={() => setIdTarget(true)}>
+                <Pencil className="size-4" /> Edit student ID
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate("/admin/students")}>
+                <UserRound className="size-4" /> Back to list
               </Button>
             </div>
           </div>
@@ -278,6 +339,31 @@ export function AdminStudentDetailPage() {
           </div>
         </>
       ) : null}
+
+      {/* Edit student ID dialog */}
+      <Dialog open={idTarget} onOpenChange={setIdTarget}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit student ID</DialogTitle></DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="student-id">Student ID</Label>
+            <Input
+              id="student-id"
+              value={admissionNumber}
+              placeholder="e.g. EDF-2026-0001"
+              onChange={(e) => setAdmissionNumber(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              This admission number is unique and appears on reports and student records.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIdTarget(false)}>Cancel</Button>
+            <Button onClick={() => void saveAdmissionNumber()} disabled={saving || !admissionNumber.trim()}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Set fee dialog */}
       <Dialog open={feeTarget} onOpenChange={setFeeTarget}>

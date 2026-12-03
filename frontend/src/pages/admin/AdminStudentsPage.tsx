@@ -49,6 +49,7 @@ interface StudentFormState {
   fullName: string
   email: string
   password: string
+  admissionNumber: string
   phone: string
   address: string
   gender: string
@@ -63,6 +64,7 @@ const emptyForm: StudentFormState = {
   fullName: "",
   email: "",
   password: "",
+  admissionNumber: "",
   phone: "",
   address: "",
   gender: "",
@@ -109,6 +111,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
             fullName: fullName(student.user.firstName, student.user.lastName),
             email: student.user.email,
             password: "",
+            admissionNumber: student.admissionNumber ?? "",
             phone: student.user.phone ?? "",
             address: student.user.address ?? "",
             gender: student.gender ?? "",
@@ -137,6 +140,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
         await api.patch(`/admin/students/${student!.id}`, {
           ...cleanOptional({
             fullName: form.fullName,
+            admissionNumber: form.admissionNumber,
             phone: form.phone,
             address: form.address,
             gender: form.gender,
@@ -153,6 +157,7 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
           email: form.email.trim(),
           ...(form.password.trim() ? { password: form.password } : {}),
           ...cleanOptional({
+            admissionNumber: form.admissionNumber,
             phone: form.phone,
             address: form.address,
             gender: form.gender,
@@ -193,6 +198,18 @@ function StudentFormDialog({ open, onOpenChange, student, batches, onSaved }: St
               placeholder="e.g. Arjun Menon"
               onChange={(e) => set("fullName", e.target.value)}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="admissionNumber">Student ID</Label>
+            <Input
+              id="admissionNumber"
+              value={form.admissionNumber}
+              placeholder="e.g. EDF-2026-0001 or your own ID"
+              onChange={(e) => set("admissionNumber", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Admission number shown on reports. Leave blank to generate one automatically.
+            </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
@@ -458,7 +475,7 @@ export function AdminStudentsPage() {
   const [assigningStudent, setAssigningStudent] = useState<Student | null>(null)
   const [resetStudent, setResetStudent] = useState<Student | null>(null)
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
-  const [togglingStudent, setTogglingStudent] = useState<Student | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ student: Student; status: string } | null>(null)
   const [moduleAccessStudent, setModuleAccessStudent] = useState<Student | null>(null)
   const [mutating, setMutating] = useState(false)
 
@@ -490,13 +507,18 @@ export function AdminStudentsPage() {
     setMutating(true)
     try {
       await api.patch(`/admin/students/${student.id}/status`, { status: nextStatus })
-      toast.success(`Student ${nextStatus === "ACTIVE" ? "activated" : nextStatus.toLowerCase()}.`)
+      const labels: Record<string, string> = {
+        ACTIVE: "activated",
+        ON_HOLD: "put on hold",
+        DISCONTINUED: "discontinued",
+      }
+      toast.success(`Student ${labels[nextStatus] ?? nextStatus.toLowerCase()}.`)
       refetch()
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
       setMutating(false)
-      setTogglingStudent(null)
+      setStatusTarget(null)
     }
   }
 
@@ -621,10 +643,21 @@ export function AdminStudentsPage() {
               <KeyRound /> Reset password
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setTogglingStudent(s)}>
-              {s.user.status === "ACTIVE" ? <UserRound /> : <CheckCircle2 />}
-              {s.user.status === "ACTIVE" ? "Suspend" : "Activate"}
-            </DropdownMenuItem>
+            {s.user.status !== "ACTIVE" ? (
+              <DropdownMenuItem onClick={() => setStatusTarget({ student: s, status: "ACTIVE" })}>
+                <CheckCircle2 /> Activate
+              </DropdownMenuItem>
+            ) : null}
+            {s.user.status !== "ON_HOLD" ? (
+              <DropdownMenuItem onClick={() => setStatusTarget({ student: s, status: "ON_HOLD" })}>
+                <UserRound /> Put on hold
+              </DropdownMenuItem>
+            ) : null}
+            {s.user.status !== "DISCONTINUED" ? (
+              <DropdownMenuItem onClick={() => setStatusTarget({ student: s, status: "DISCONTINUED" })}>
+                <UserRound /> Discontinue
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => setDeletingStudent(s)}>
               <Trash2 /> Delete
@@ -671,7 +704,7 @@ export function AdminStudentsPage() {
             setSearch(value)
             debounce(value)
           }}
-          placeholder="Search by name or email…"
+          placeholder="Search by name, email or student ID…"
           className="w-full sm:w-72"
         />
         <Select value={status} onValueChange={(v) => { setStatus(v ?? ""); setPage(1) }}>
@@ -681,8 +714,8 @@ export function AdminStudentsPage() {
           <SelectContent>
             <SelectItem value="">All statuses</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="INACTIVE">Inactive</SelectItem>
-            <SelectItem value="SUSPENDED">Suspended</SelectItem>
+            <SelectItem value="ON_HOLD">On hold</SelectItem>
+            <SelectItem value="DISCONTINUED">Discontinued</SelectItem>
           </SelectContent>
         </Select>
         <Select value={gender} onValueChange={(v) => { setGender(v ?? ""); setPage(1) }}>
@@ -752,18 +785,33 @@ export function AdminStudentsPage() {
       />
 
       <ConfirmDialog
-        open={Boolean(togglingStudent)}
-        onOpenChange={(open) => { if (!open) setTogglingStudent(null) }}
-        title={togglingStudent?.user.status === "ACTIVE" ? "Suspend student" : "Activate student"}
+        open={Boolean(statusTarget)}
+        onOpenChange={(open) => { if (!open) setStatusTarget(null) }}
+        title={
+          statusTarget?.status === "ACTIVE"
+            ? "Activate student"
+            : statusTarget?.status === "ON_HOLD"
+              ? "Put student on hold"
+              : "Discontinue student"
+        }
         description={
-          togglingStudent?.user.status === "ACTIVE"
-            ? `${fullName(togglingStudent.user.firstName, togglingStudent.user.lastName)} will no longer be able to sign in.`
-            : `${fullName(togglingStudent?.user.firstName ?? "", togglingStudent?.user.lastName ?? "")} will be able to sign in again.`
+          statusTarget
+            ? statusTarget.status === "ACTIVE"
+              ? `${fullName(statusTarget.student.user.firstName, statusTarget.student.user.lastName)} will be able to sign in again.`
+              : statusTarget.status === "ON_HOLD"
+                ? `${fullName(statusTarget.student.user.firstName, statusTarget.student.user.lastName)} will be paused and unable to sign in until reactivated.`
+                : `${fullName(statusTarget.student.user.firstName, statusTarget.student.user.lastName)} will be marked discontinued and unable to sign in. Their records stay intact.`
+            : undefined
         }
-        confirmLabel={togglingStudent?.user.status === "ACTIVE" ? "Suspend" : "Activate"}
-        onConfirm={() =>
-          changeStatus(togglingStudent!, togglingStudent!.user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE")
+        confirmLabel={
+          statusTarget?.status === "ACTIVE"
+            ? "Activate"
+            : statusTarget?.status === "ON_HOLD"
+              ? "Put on hold"
+              : "Discontinue"
         }
+        destructive={statusTarget?.status === "DISCONTINUED"}
+        onConfirm={() => changeStatus(statusTarget!.student, statusTarget!.status)}
       />
 
       <ConfirmDialog

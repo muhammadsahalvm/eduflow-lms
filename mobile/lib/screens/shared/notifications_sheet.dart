@@ -5,13 +5,13 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
-import '../../repos/student_repository.dart';
+import '../../repos/notifications_repository.dart';
 
 /// A bottom sheet rather than a full page: notifications are a quick check,
-/// not a destination. Available wherever the student is in the app.
+/// not a destination. Available wherever the signed-in user is in the app.
 Future<void> showNotificationsSheet(
   BuildContext context, {
-  required StudentRepository repo,
+  required NotificationsRepository repo,
   required VoidCallback onChanged,
 }) {
   return showModalBottomSheet<void>(
@@ -29,7 +29,7 @@ Future<void> showNotificationsSheet(
 class _NotificationsSheet extends StatefulWidget {
   const _NotificationsSheet({required this.repo, required this.onChanged});
 
-  final StudentRepository repo;
+  final NotificationsRepository repo;
   final VoidCallback onChanged;
 
   @override
@@ -48,8 +48,8 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
   }
 
   void _reload() => setState(() {
-      _future = widget.repo.notifications();
-    });
+    _future = widget.repo.notifications();
+  });
 
   Future<void> _markRead(Notice notice) async {
     if (notice.isRead || _busy.contains(notice.id)) return;

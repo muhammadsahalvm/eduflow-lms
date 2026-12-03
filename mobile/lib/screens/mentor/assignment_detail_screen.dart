@@ -35,8 +35,8 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
 
   void _reload() =>
       setState(() {
-      _future = widget.repo.assignment(widget.assignment.id);
-    });
+        _future = widget.repo.assignment(widget.assignment.id);
+      });
 
   Future<void> _grade(Submission submission, int maxMarks) async {
     final marks = TextEditingController(

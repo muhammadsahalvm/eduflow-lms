@@ -42,4 +42,18 @@ abstract final class Fmt {
   }
 
   static String percent(num value) => '${value.round()}%';
+
+  static final NumberFormat _moneyFormat = NumberFormat.decimalPattern()
+    ..minimumFractionDigits = 0
+    ..maximumFractionDigits = 2;
+
+  /// Fee amounts are stored in local currency units; grouped, no symbol.
+  static String money(Object? value) {
+    final amount = value is num
+        ? value
+        : value is String
+        ? num.tryParse(value) ?? 0
+        : 0;
+    return _moneyFormat.format(amount);
+  }
 }

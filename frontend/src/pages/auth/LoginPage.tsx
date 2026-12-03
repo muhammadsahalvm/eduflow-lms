@@ -80,6 +80,7 @@ export function LoginPage() {
                 autoComplete="username"
                 placeholder="you@example.com or phone number"
                 aria-invalid={Boolean(errors.identifier)}
+                onFocus={(event) => event.currentTarget.select()}
                 {...register("identifier")}
               />
               {errors.identifier ? (
@@ -102,6 +103,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 placeholder="••••••••"
                 aria-invalid={Boolean(errors.password)}
+                onFocus={(event) => event.currentTarget.select()}
                 {...register("password")}
               />
               {errors.password ? (

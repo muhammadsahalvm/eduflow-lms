@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/brand.dart';
+import '../core/lucide.dart';
 import '../core/motion.dart';
 import '../core/navigation.dart';
 import '../core/theme.dart';
@@ -25,6 +26,7 @@ import 'shared/notifications_sheet.dart';
 import 'shared/profile_screen.dart';
 import 'student/student_attendance_screen.dart';
 import 'student/student_courses_screen.dart';
+import 'student/student_fees_screen.dart';
 import 'student/student_home_screen.dart';
 import 'student/student_tasks_screen.dart';
 
@@ -42,7 +44,7 @@ class _Tab {
 
   final AppSection section;
   final String label;
-  final IconData icon;
+  final LucideAnimatedIconData icon;
   final Widget child;
 }
 
@@ -118,6 +120,7 @@ class _AppShellState extends State<AppShell> {
           AppSection.courses,
           AppSection.tasks,
           AppSection.attendance,
+          AppSection.fees,
           AppSection.profile,
         ];
     }
@@ -131,7 +134,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Overview',
-            Icons.dashboard_outlined,
+            AppIcons.home,
             AdminHomeScreen(
               user: user,
               repo: repositories.admin,
@@ -141,19 +144,19 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.students,
             'Students',
-            Icons.school_outlined,
+            AppIcons.users,
             AdminStudentsScreen(repo: repositories.admin),
           ),
           _Tab(
             AppSection.mentors,
             'Mentors',
-            Icons.group_outlined,
+            AppIcons.userCheck,
             AdminBatchesScreen(repo: repositories.admin, initialTab: 1),
           ),
           _Tab(
             AppSection.batches,
             'Batches',
-            Icons.groups_outlined,
+            AppIcons.layers,
             AdminBatchesScreen(
               key: ValueKey('admin-batches-$_batchShellTab'),
               repo: repositories.admin,
@@ -163,7 +166,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -172,7 +175,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Overview',
-            Icons.dashboard_outlined,
+            AppIcons.home,
             MentorHomeScreen(
               user: user,
               repo: repositories.mentor,
@@ -186,25 +189,25 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.batches,
             'Batches',
-            Icons.groups_outlined,
+            AppIcons.layers,
             MentorBatchesScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.students,
             'Students',
-            Icons.school_outlined,
+            AppIcons.users,
             MentorStudentsScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.attendance,
             'Attendance',
-            Icons.fact_check_outlined,
+            AppIcons.tasks,
             MentorAttendanceScreen(repo: repositories.mentor),
           ),
           _Tab(
             AppSection.tasks,
             'Tasks',
-            Icons.assignment_outlined,
+            AppIcons.tasks,
             MentorTasksScreen(
               repo: repositories.mentor,
               refreshToken: _assignmentVersion,
@@ -213,7 +216,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -222,7 +225,7 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.overview,
             'Home',
-            Icons.home_outlined,
+            AppIcons.home,
             StudentHomeScreen(
               user: user,
               repo: repositories.student,
@@ -234,25 +237,31 @@ class _AppShellState extends State<AppShell> {
           _Tab(
             AppSection.courses,
             'Courses',
-            Icons.menu_book_outlined,
+            AppIcons.book,
             StudentCoursesScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.tasks,
             'Tasks',
-            Icons.assignment_outlined,
+            AppIcons.tasks,
             StudentTasksScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.attendance,
             'Attendance',
-            Icons.calendar_month_outlined,
+            AppIcons.calendar,
             StudentAttendanceScreen(repo: repositories.student),
+          ),
+          _Tab(
+            AppSection.fees,
+            'Fees',
+            AppIcons.fees,
+            StudentFeesScreen(repo: repositories.student),
           ),
           _Tab(
             AppSection.profile,
             'Profile',
-            Icons.person_outline,
+            AppIcons.user,
             ProfileScreen(user: user),
           ),
         ];
@@ -326,85 +335,59 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _openAdminNotifications() async {
+    final repositories = context.read<RepositoriesBundle>();
+    await showNotificationsSheet(
+      context,
+      repo: repositories.admin,
+      onChanged: () {
+        if (mounted) setState(() => _notificationVersion++);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = _tabsFor(widget.user);
     final safeIndex = _index.clamp(0, tabs.length - 1);
-    final showLabels = MediaQuery.sizeOf(context).width >= 720;
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 64,
-        backgroundColor: AppColors.surface,
-        leading: const Padding(
-          padding: EdgeInsets.only(left: 12),
-          child: Center(child: BrandMark(height: 18)),
-        ),
-        leadingWidth: 68,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tabs[safeIndex].label,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.section,
-            ),
-            Text(
-              'EduFlow, ${_roleLabel(widget.user.role)}',
-              style: AppTextStyles.caption,
-            ),
-          ],
-        ),
-        actions: [
-          if (widget.user.role == 'STUDENT')
-            IconButton(
-              tooltip: 'Notifications',
-              onPressed: _openNotifications,
-              icon: const Icon(Icons.notifications_none),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: InkWell(
-              onTap: () => _goToSection(AppSection.profile),
-              borderRadius: BorderRadius.circular(20),
-              child: Avatar(
-                widget.user.fullName,
-                imageUrl: widget.user.profileImage,
-                radius: 18,
+      body: Container(
+        color: Colors.white,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _ShellHeader(
+                user: widget.user,
+                roleLabel: _roleLabel(widget.user.role),
+                onNotifications: widget.user.role == 'STUDENT'
+                    ? _openNotifications
+                    : widget.user.role == 'ADMIN'
+                    ? _openAdminNotifications
+                    : null,
+                onProfile: () => _goToSection(AppSection.profile),
               ),
-            ),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (index) {
+                    if (index != _index && mounted) {
+                      setState(() => _index = index);
+                    }
+                  },
+                  children: tabs.map((tab) => tab.child).toList(),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: PageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          onPageChanged: (index) {
-            if (index != _index && mounted) setState(() => _index = index);
-          },
-          children: tabs.map((tab) => tab.child).toList(),
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: safeIndex,
-        labelBehavior: showLabels
-            ? NavigationDestinationLabelBehavior.alwaysShow
-            : NavigationDestinationLabelBehavior.onlyShowSelected,
-        onDestinationSelected: (index) {
-          final section = tabs[index].section;
-          _goToSection(section);
-        },
-        destinations: tabs
-            .map(
-              (tab) => NavigationDestination(
-                icon: Icon(tab.icon),
-                selectedIcon: Icon(tab.icon),
-                label: tab.label,
-              ),
-            )
-            .toList(),
+      bottomNavigationBar: _FloatingNav(
+        tabs: tabs,
+        index: safeIndex,
+        onSelected: (index) => _goToSection(tabs[index].section),
       ),
     );
   }
@@ -418,6 +401,245 @@ class _AppShellState extends State<AppShell> {
       default:
         return 'Student';
     }
+  }
+}
+
+/// The persistent top bar: brand lockup on the left, actions on the right.
+class _ShellHeader extends StatelessWidget {
+  const _ShellHeader({
+    required this.user,
+    required this.roleLabel,
+    required this.onProfile,
+    this.onNotifications,
+  });
+
+  final AuthUser user;
+  final String roleLabel;
+  final VoidCallback onProfile;
+  final VoidCallback? onNotifications;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Row(
+        children: [
+          const EduFlowMark(size: 38),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'EduFlow',
+                  style: AppTextStyles.title.copyWith(
+                    fontSize: 18,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  roleLabel,
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onNotifications != null) ...[
+            _HeaderAction(
+              icon: AppIcons.bell,
+              tooltip: 'Notifications',
+              onTap: onNotifications!,
+            ),
+            const SizedBox(width: 10),
+          ],
+          InkWell(
+            onTap: onProfile,
+            customBorder: const CircleBorder(),
+            child: Avatar(
+              user.fullName,
+              imageUrl: user.profileImage,
+              radius: 20,
+              ring: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final LucideAnimatedIconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.line),
+          ),
+          child: AppAnimatedIcon(
+            icon,
+            size: 20,
+            color: AppColors.ink,
+            trigger: AnimationTrigger.manual,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A floating, rounded navigation bar that sits above the content.
+class _FloatingNav extends StatelessWidget {
+  const _FloatingNav({
+    required this.tabs,
+    required this.index,
+    required this.onSelected,
+  });
+
+  final List<_Tab> tabs;
+  final int index;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          height: 68,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    tab: tabs[i],
+                    selected: i == index,
+                    onTap: () => onSelected(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatefulWidget {
+  const _NavItem({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Tab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem> {
+  final _iconController = LucideAnimatedIconController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _play());
+    }
+  }
+
+  @override
+  void didUpdateWidget(_NavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected && widget.selected) _play();
+  }
+
+  void _play() {
+    if (mounted) _iconController.animate();
+  }
+
+  @override
+  void dispose() {
+    _iconController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+    final color = selected ? AppColors.accent : AppColors.muted;
+    return InkWell(
+      onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedContainer(
+            duration: AppMotion.quick,
+            curve: AppMotion.curve,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.accentSoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: AppAnimatedIcon(
+              widget.tab.icon,
+              size: 19,
+              color: color,
+              trigger: AnimationTrigger.manual,
+              controller: _iconController,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            widget.tab.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: 9.5,
+              height: 1.1,
+              letterSpacing: 0.1,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

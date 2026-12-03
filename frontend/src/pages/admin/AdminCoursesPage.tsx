@@ -3,9 +3,11 @@ import {
   FileText,
   Layers,
   MoreHorizontal,
+  Paperclip,
   Pencil,
   Plus,
   Trash2,
+  Upload,
   Video,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -256,6 +258,9 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
   const [description, setDescription] = useState("")
   const [videoUrl, setVideoUrl] = useState("")
   const [duration, setDuration] = useState("")
+  const [videoFile, setVideoFile] = useState<File | null>(null)
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [removeAttachment, setRemoveAttachment] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -264,6 +269,9 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
     setDescription(lesson?.description ?? "")
     setVideoUrl(lesson?.videoUrl ?? "")
     setDuration(lesson?.duration ? String(lesson.duration) : "")
+    setVideoFile(null)
+    setAttachmentFile(null)
+    setRemoveAttachment(false)
   }, [open, lesson])
 
   const handleSubmit = async () => {
@@ -279,14 +287,32 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
         duration: duration.trim() ? Number(duration) : 0,
         ...(description.trim() ? { description } : {}),
         ...(videoUrl.trim() ? { videoUrl } : {}),
+        ...(isEdit && removeAttachment
+          ? { attachmentUrl: "", attachmentName: "", contentType: "" }
+          : {}),
       }
+
+      let lessonId = lesson?.id
       if (isEdit) {
-        await api.patch(`/admin/lessons/${lesson!.id}`, { ...payload, order: undefined })
-        toast.success("Lesson updated.")
+        const { data } = await api.patch(`/admin/lessons/${lesson!.id}`, { ...payload, order: undefined })
+        lessonId = data.data?.id ?? lessonId
       } else {
-        await api.post(`/admin/modules/${moduleId}/lessons`, payload)
-        toast.success("Lesson created.")
+        const { data } = await api.post(`/admin/modules/${moduleId}/lessons`, payload)
+        lessonId = data.data?.id
       }
+
+      if (lessonId && videoFile) {
+        const form = new FormData()
+        form.append("video", videoFile)
+        await api.post(`/admin/lessons/${lessonId}/video`, form)
+      }
+      if (lessonId && attachmentFile) {
+        const form = new FormData()
+        form.append("file", attachmentFile)
+        await api.post(`/admin/lessons/${lessonId}/file`, form)
+      }
+
+      toast.success(isEdit ? "Lesson updated." : "Lesson created.")
       onOpenChange(false)
       onSaved()
     } catch (error) {
@@ -298,7 +324,7 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Lesson" : "Add Lesson"}</DialogTitle>
         </DialogHeader>
@@ -307,19 +333,33 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
             <Label htmlFor="lessonTitle">Lesson title</Label>
             <Input id="lessonTitle" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="videoUrl">Video URL</Label>
+
+          <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+            <Label htmlFor="videoUrl">Video URL</Label>
+            <Input
+              id="videoUrl"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="https://drive.google.com/file/d/..."
+            />
+            <p className="text-xs text-muted-foreground">
+              Paste a Google Drive, YouTube or direct video link. Drive links are embedded automatically.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <Input
-                id="videoUrl"
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://drive.google.com/file/d/..."
+                key={`video-${open}-${lesson?.id ?? "new"}`}
+                type="file"
+                accept="video/mp4"
+                className="max-w-full text-xs"
+                onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
               />
-              <p className="text-xs text-muted-foreground">
-                Google Drive share links are converted to an embedded player automatically.
-              </p>
+              <span className="text-xs text-muted-foreground">
+                Or upload an MP4 (max 200 MB). Uploading a file replaces the link above.
+              </span>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="duration">Duration (min)</Label>
               <Input
@@ -330,7 +370,44 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
                 onChange={(e) => setDuration(e.target.value)}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="lessonFile">Attachment</Label>
+              <Input
+                key={`file-${open}-${lesson?.id ?? "new"}`}
+                id="lessonFile"
+                type="file"
+                accept=".pdf,.doc,.docx,.zip,.txt,image/*"
+                className="text-xs"
+                onChange={(e) => {
+                  setAttachmentFile(e.target.files?.[0] ?? null)
+                  setRemoveAttachment(false)
+                }}
+              />
+            </div>
           </div>
+
+          {isEdit && lesson?.attachmentName ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/20 p-3 text-sm">
+              <span className="flex min-w-0 items-center gap-2">
+                <Paperclip className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{lesson.attachmentName}</span>
+              </span>
+              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={removeAttachment}
+                  onChange={(e) => {
+                    setRemoveAttachment(e.target.checked)
+                    if (e.target.checked) {
+                      setAttachmentFile(null)
+                    }
+                  }}
+                />
+                Remove
+              </label>
+            </div>
+          ) : null}
+
           <div className="space-y-2">
             <Label htmlFor="lessonDescription">Description</Label>
             <Textarea
@@ -345,7 +422,15 @@ function LessonFormDialog({ open, onOpenChange, moduleId, lesson, order, onSaved
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving…" : isEdit ? "Save changes" : "Add lesson"}
+            {submitting ? (
+              <>
+                <Upload className="animate-pulse" /> Saving…
+              </>
+            ) : isEdit ? (
+              "Save changes"
+            ) : (
+              "Add lesson"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -394,7 +479,9 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
   const addModule = () => {
     setEditingModule(null)
     setModuleDialogCourseId(courseId ?? "")
-    setModuleOrder(detail?.modules.length ?? 0)
+    setModuleOrder(
+      detail?.modules.filter((m) => !m.kind || m.kind === "STANDARD").length ?? 0
+    )
     setModuleFormOpen(true)
   }
 
@@ -481,12 +568,15 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
               </p>
             ) : (
               <div className="space-y-3">
-                {detail.modules.map((module) => (
+                {detail.modules.map((module, moduleIndex) => (
                   <div key={module.id} className="rounded-lg border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">
-                          {module.order + 1}. {module.title}
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          {moduleIndex + 1}. {module.title}
+                          {module.kind && module.kind !== "STANDARD" ? (
+                            <Badge variant="outline">Career stage</Badge>
+                          ) : null}
                         </p>
                         {module.description ? (
                           <p className="truncate text-xs text-muted-foreground">
@@ -512,13 +602,17 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
                             <DropdownMenuItem onClick={() => editModule(module)}>
                               <Pencil /> Edit module
                             </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => setDeleteTarget({ kind: "module", id: module.id })}
-                            >
-                              <Trash2 /> Delete module
-                            </DropdownMenuItem>
+                            {!module.kind || module.kind === "STANDARD" ? (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => setDeleteTarget({ kind: "module", id: module.id })}
+                                >
+                                  <Trash2 /> Delete module
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -528,8 +622,18 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
                         {module.lessons.map((lesson) => (
                           <li key={lesson.id} className="flex items-center justify-between gap-2 px-3 py-2">
                             <div className="flex min-w-0 items-center gap-2">
-                              <Video className="size-3.5 shrink-0 text-muted-foreground" />
+                              {lesson.videoUrl ? (
+                                <Video className="size-3.5 shrink-0 text-muted-foreground" />
+                              ) : (
+                                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                              )}
                               <p className="truncate text-sm">{lesson.title}</p>
+                              {lesson.videoUrl ? <Badge variant="outline" className="shrink-0">Video</Badge> : null}
+                              {lesson.attachmentUrl ? (
+                                <Badge variant="outline" className="shrink-0">
+                                  <Paperclip className="size-3" /> File
+                                </Badge>
+                              ) : null}
                               {lesson.duration > 0 ? (
                                 <Badge variant="outline" className="shrink-0">
                                   {lesson.duration} min

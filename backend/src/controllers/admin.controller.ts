@@ -15,6 +15,7 @@ import * as reportService from '../services/report.service';
 import * as settingsService from '../services/settings.service';
 import { storeUpload } from '../services/upload.service';
 import { prisma } from '../config/prisma';
+import { USER_STATUS_LABELS } from '../constants/enums';
 import { exportCsv, exportExcel, exportPdf } from '../utils/export';
 
 // ---------------- Dashboard ----------------
@@ -50,7 +51,7 @@ export const setStudentStatus = asyncHandler(async (req: Request, res: Response)
   const result = await studentService.updateStudentStatus(req.params.id, req.body.status);
   res.json({
     success: true,
-    message: `Student ${result.status === 'SUSPENDED' ? 'suspended' : 'activated'}.`,
+    message: `Student marked ${(USER_STATUS_LABELS[result.status] ?? result.status).toLowerCase()}.`,
     data: result,
   });
 });
@@ -306,9 +307,16 @@ export const deleteLesson = asyncHandler(async (req: Request, res: Response) => 
 
 export const uploadLessonFile = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) throw ApiError.badRequest('No file provided.');
-  const file = await storeUpload(req.file, 'lesson-files');
-  const lesson = await courseService.attachLessonFile(req.params.id, file);
-  res.json({ success: true, message: 'File attached.', data: lesson });
+  const isVideo = req.file.mimetype.startsWith('video/');
+  const file = await storeUpload(req.file, isVideo ? 'lesson-videos' : 'lesson-files');
+  const lesson = isVideo
+    ? await courseService.attachLessonVideo(req.params.id, file)
+    : await courseService.attachLessonFile(req.params.id, file);
+  res.json({
+    success: true,
+    message: isVideo ? 'Video uploaded.' : 'File attached.',
+    data: lesson,
+  });
 });
 
 // ---------------- Attendance ----------------
@@ -489,6 +497,58 @@ export const mentorReport = asyncHandler(async (_req: Request, res: Response) =>
     return exportPdf(res, reportFilename('mentors'), 'Mentor Report', report.rows, 'EduFlow LMS');
   }
   res.json({ success: true, data: report });
+});
+
+// ---------------- Notifications ----------------
+export const getNotifications = asyncHandler(async (req: Request, res: Response) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const [total, notifications] = await Promise.all([
+    prisma.notification.count({ where: { recipientId: req.user!.id } }),
+    prisma.notification.findMany({
+      where: { recipientId: req.user!.id },
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+  const unread = await prisma.notification.count({
+    where: { recipientId: req.user!.id, isRead: false },
+  });
+  res.json({
+    success: true,
+    data: notifications,
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1, unread },
+  });
+});
+
+export const markNotificationRead = asyncHandler(async (req: Request, res: Response) => {
+  const notification = await prisma.notification.findFirst({
+    where: { id: req.params.id, recipientId: req.user!.id },
+  });
+  if (!notification) throw ApiError.notFound('Notification not found.');
+  const updated = await prisma.notification.update({
+    where: { id: notification.id },
+    data: { isRead: true },
+  });
+  res.json({ success: true, data: updated });
+});
+
+export const markAllNotificationsRead = asyncHandler(async (req: Request, res: Response) => {
+  await prisma.notification.updateMany({
+    where: { recipientId: req.user!.id, isRead: false },
+    data: { isRead: true },
+  });
+  res.json({ success: true, message: 'All notifications marked as read.' });
+});
+
+export const deleteNotification = asyncHandler(async (req: Request, res: Response) => {
+  const notification = await prisma.notification.findFirst({
+    where: { id: req.params.id, recipientId: req.user!.id },
+  });
+  if (!notification) throw ApiError.notFound('Notification not found.');
+  await prisma.notification.delete({ where: { id: notification.id } });
+  res.json({ success: true, message: 'Notification deleted.' });
 });
 
 // ---------------- Settings ----------------

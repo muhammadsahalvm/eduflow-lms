@@ -89,16 +89,6 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
     }
   }
 
-  void _markAllPresent() {
-    if (_statuses.isEmpty) {
-      AppFeedback.info(context, 'Load students before marking attendance.');
-      return;
-    }
-    setState(() {
-      _statuses = _statuses.map((key, value) => MapEntry(key, 'PRESENT'));
-    });
-  }
-
   Future<void> _save() async {
     if (_saving) return;
     final batchId = _batchId;
@@ -128,17 +118,21 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final present = _statuses.values.where((s) => s == 'PRESENT').length;
+    final absent = _statuses.values.where((s) => s == 'ABSENT').length;
     return ScreenPadding(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Mark attendance', style: AppTextStyles.heading),
-          const SizedBox(height: AppSpacing.xs),
-          const Text(
-            'Choose a batch and date, then set each student’s status.',
-            style: AppTextStyles.caption,
+          PageHero(
+            eyebrow: 'Daily register',
+            title: 'Attendance',
+            subtitle: 'Choose a batch and date, then set each status.',
+            action: PillTag(
+              '${_statuses.length} students',
+              icon: Icons.people_alt_outlined,
+            ),
           ),
-          const SizedBox(height: 16),
           FutureBuilder<List<BatchRow>>(
             future: _batchesFuture,
             builder: (context, snapshot) {
@@ -151,45 +145,101 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
               if (snapshot.data!.isEmpty) {
                 return const EmptyView('No batches assigned to you');
               }
-              return DropdownButtonFormField<String>(
-                initialValue: _batchId,
-                decoration: const InputDecoration(
-                  labelText: 'Batch',
-                  prefixIcon: Icon(Icons.groups_outlined),
-                ),
-                items: snapshot.data!
-                    .map(
-                      (batch) => DropdownMenuItem(
-                        value: batch.id,
-                        child: Text('${batch.name}, ${batch.code}'),
+              return SoftCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: _batchId,
+                      decoration: const InputDecoration(
+                        labelText: 'Batch',
+                        prefixIcon: Icon(Icons.groups_outlined),
+                        isDense: true,
                       ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() => _batchId = value);
-                  _loadSheet();
-                },
+                      items: snapshot.data!
+                          .map(
+                            (batch) => DropdownMenuItem(
+                              value: batch.id,
+                              child: Text('${batch.name} · ${batch.code}'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() => _batchId = value);
+                        _loadSheet();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    InkWell(
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.event_outlined,
+                              size: 19,
+                              color: AppColors.accentDark,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                DateFormat(
+                                  'EEEE, d MMM y',
+                                ).format(_date),
+                                style: AppTextStyles.bodyStrong.copyWith(
+                                  fontSize: 13,
+                                  color: AppColors.accentDark,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: AppColors.accentDark,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _pickDate,
-            icon: const Icon(Icons.event_outlined),
-            label: Text(DateFormat('EEEE, d MMM y').format(_date)),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Students', style: AppTextStyles.section),
-              TextButton(
-                onPressed: _markAllPresent,
-                child: const Text('Mark all present'),
+              Expanded(
+                child: Text(
+                  'Students',
+                  style: AppTextStyles.section,
+                ),
               ),
+              if (_statuses.isNotEmpty) ...[
+                PillTag(
+                  '$present present',
+                  color: AppColors.positive,
+                  tint: AppColors.positiveSoft,
+                ),
+                const SizedBox(width: 6),
+                PillTag(
+                  '$absent absent',
+                  color: AppColors.negative,
+                  tint: AppColors.negativeSoft,
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Expanded(
             child: _sheetFuture == null
                 ? const EmptyView('Select a batch to load students')
@@ -210,62 +260,55 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
                         return const EmptyView('No students in this batch');
                       }
                       return ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 8),
                         itemCount: students.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final student = students[index];
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                children: [
-                                  Avatar(student.name, radius: 18),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          student.name,
-                                          style: AppTextStyles.body.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                          return SoftCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                Avatar(student.name, radius: 19),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        student.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.bodyStrong
+                                            .copyWith(fontSize: 13.5),
+                                      ),
+                                      Text(
+                                        student.admissionNumber,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.caption.copyWith(
+                                          fontSize: 10.5,
                                         ),
-                                        Text(
-                                          student.admissionNumber,
-                                          style: AppTextStyles.caption,
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  DropdownButton<String>(
-                                    value: _statuses[student.id] ?? 'PRESENT',
-                                    style: AppTextStyles.caption.copyWith(
-                                      color: AppColors.ink,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                    onChanged: (value) {
-                                      if (value != null) {
-                                        setState(
-                                          () => _statuses[student.id] = value,
-                                        );
-                                      }
-                                    },
-                                    items: statuses
-                                        .map(
-                                          (status) => DropdownMenuItem(
-                                            value: status,
-                                            child: Text(status.toLowerCase()),
-                                          ),
-                                        )
-                                        .toList(),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                _StatusMenu(
+                                  value:
+                                      _statuses[student.id] ?? 'PRESENT',
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setState(
+                                        () => _statuses[student.id] = value,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
                             ),
                           );
                         },
@@ -278,7 +321,9 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 _error!,
-                style: AppTextStyles.caption.copyWith(color: AppColors.danger),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.negative,
+                ),
               ),
             ),
           const SizedBox(height: 12),
@@ -299,6 +344,72 @@ class _MentorAttendanceScreenState extends State<MentorAttendanceScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatusMenu extends StatelessWidget {
+  const _StatusMenu({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String?> onChanged;
+
+  static const _labels = {
+    'PRESENT': ('Present', AppColors.positive, AppColors.positiveSoft),
+    'ABSENT': ('Absent', AppColors.negative, AppColors.negativeSoft),
+    'LATE': ('Late', AppColors.caution, AppColors.cautionSoft),
+    'LEAVE': ('Leave', AppColors.chartBlue, AppColors.infoSoft),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final item = _labels[value] ?? _labels['PRESENT']!;
+    return PopupMenuButton<String>(
+      initialValue: value,
+      onSelected: onChanged,
+      tooltip: 'Set status',
+      itemBuilder: (context) => [
+        for (final entry in statuses)
+          PopupMenuItem(
+            value: entry,
+            child: Row(
+              children: [
+                Icon(
+                  entry == value
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 17,
+                  color: _labels[entry]!.$2,
+                ),
+                const SizedBox(width: 8),
+                Text(_labels[entry]!.$1),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: item.$3,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              item.$1,
+              style: TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: item.$2,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: item.$2),
+          ],
+        ),
       ),
     );
   }

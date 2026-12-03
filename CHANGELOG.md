@@ -5,6 +5,33 @@ All notable changes to EduFlow LMS.
 ## [Unreleased]
 
 ### Added
+- One-command local bootstrap (`npm run setup`, `npm run setup:dev`): installs
+  workspaces, generates `backend/.env` JWT secrets, starts a local MongoDB
+  replica set when needed, syncs the Prisma schema, seeds demo accounts, and
+  optionally launches the API + web app. Documented in `README.md` and
+  `HANDOFF.md`.
+- Admin-managed student IDs: the admission number is editable when creating or
+  editing a student on web and mobile, and displayed on student records.
+- Quick student status changes (`Active`, `On hold`, `Discontinued`) from the
+  admin students table, the student detail page, and the mobile admin screens.
+- Career milestones on every course: Project Presentation, Mock Interview,
+  Career Evaluation Program and Internship are provisioned after normal
+  lessons and surfaced in the admin course manager, student course view and
+  mobile app.
+- Lesson video and file uploads for admins (MP4 up to 200 MB, Drive/YouTube
+  links, PDFs/documents/images). Students can watch the video and open the
+  attachment lesson by lesson on web and mobile.
+- Animated Lucide icons (`flutter_lucide_animated`) across the mobile app:
+  role navigation tabs animate on selection, and login, dashboard stats,
+  quick actions, lesson rows, empty states and notifications use themed
+  animated icons.
+
+### Changed
+- Student course pages now play admin-uploaded videos inline and list the
+  attached resources for each unlocked lesson.
+- Mobile navigation, theme and shared widgets refreshed across all roles.
+
+### Added (previous)
 - Mentor reports page (`/mentor/reports`): aggregate report table of all
   students across the mentor's batches (attendance %, average marks,
   submissions, course progress) with search and batch filters, plus a full
