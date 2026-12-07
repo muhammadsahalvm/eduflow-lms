@@ -8,19 +8,11 @@ interface PaginationProps {
 }
 
 export function Pagination({ meta, onPageChange }: PaginationProps) {
-  const { page, totalPages, total, limit } = meta
+  const { page, totalPages, total } = meta
   if (total === 0) return null
 
-  const from = (page - 1) * limit + 1
-  const to = Math.min(page * limit, total)
-
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground">
-        Showing <span className="font-medium text-foreground">{from}</span> to 
-        <span className="font-medium text-foreground">{to}</span> of{" "}
-        <span className="font-medium text-foreground">{total}</span>
-      </p>
+    <div className="flex justify-end">
       <div className="flex items-center gap-1">
         <Button
           variant="outline"

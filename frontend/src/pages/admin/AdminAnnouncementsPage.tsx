@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Clock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { Clock, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { useListData } from "@/hooks/useListData"
@@ -27,13 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { formatDateTime, fullName } from "@/lib/format"
 import type { Announcement, Batch, Student } from "@/lib/types"
 
@@ -44,6 +37,11 @@ const TARGETS: { value: string; label: string }[] = [
   { value: "BATCH", label: "Specific batch" },
   { value: "STUDENT", label: "Specific student" },
 ]
+
+function toLocalDateTimeInput(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 16)
+}
 
 interface AnnouncementFormDialogProps {
   open: boolean
@@ -78,7 +76,11 @@ function AnnouncementFormDialog({
     setTarget(announcement?.target ?? "ALL")
     setBatchId(announcement?.batchId ?? "")
     setStudentId(announcement?.studentId ?? "")
-    setScheduledAt(announcement?.scheduledAt ? announcement.scheduledAt.slice(0, 16) : "")
+    setScheduledAt(
+      announcement?.scheduledAt
+        ? toLocalDateTimeInput(new Date(announcement.scheduledAt))
+        : toLocalDateTimeInput(new Date())
+    )
   }, [open, announcement])
 
   const handleSubmit = async () => {
@@ -151,7 +153,9 @@ function AnnouncementFormDialog({
               <Label>Batch</Label>
               <Select value={batchId} onValueChange={(v) => setBatchId(v ?? "")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select batch" />
+                  <SelectValue placeholder="Select batch">
+                    {batches.find((batch) => batch.id === batchId)?.name}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {batches.map((batch) => (
@@ -168,7 +172,19 @@ function AnnouncementFormDialog({
               <Label>Student</Label>
               <Select value={studentId} onValueChange={(v) => setStudentId(v ?? "")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select student" />
+                  <SelectValue placeholder="Select student">
+                    {(() => {
+                      const selectedStudent = students.find(
+                        (student) => student.userId === studentId
+                      )
+                      return selectedStudent
+                        ? fullName(
+                            selectedStudent.user.firstName,
+                            selectedStudent.user.lastName
+                          )
+                        : undefined
+                    })()}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {students.map((student) => (
@@ -311,27 +327,32 @@ export function AdminAnnouncementsPage() {
     {
       key: "actions",
       header: "",
-      className: "w-12 text-right",
+      className: "w-20 text-right",
       cell: (a) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Actions" />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingAnnouncement(a)
-                setFormOpen(true)
-              }}
-            >
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setDeletingAnnouncement(a)}>
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Edit announcement ${a.title}`}
+            title="Edit"
+            onClick={() => {
+              setEditingAnnouncement(a)
+              setFormOpen(true)
+            }}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete announcement ${a.title}`}
+            title="Delete"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeletingAnnouncement(a)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
       ),
     },
   ]

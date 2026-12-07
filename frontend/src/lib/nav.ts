@@ -34,7 +34,6 @@ export const NAV_ITEMS: Record<Role, NavEntry[]> = {
     { section: "Analytics" },
     { to: "/admin/reports", label: "Reports", icon: BarChart3 },
     { to: "/admin/activity", label: "Activity Logs", icon: Activity },
-    { section: "System" },
     { to: "/admin/settings", label: "Settings", icon: Settings },
   ],
   MENTOR: [

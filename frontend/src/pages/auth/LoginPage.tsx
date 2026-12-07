@@ -11,15 +11,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { AuthLayout } from "@/pages/auth/AuthLayout"
 import { getErrorMessage } from "@/lib/api"
-import { cn } from "@/lib/utils"
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Enter your email or phone number."),
@@ -64,12 +60,8 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <Card>
-        <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
-        </CardHeader>
+    <AuthLayout variant="login">
+      <Card className="auth-login-card">
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
             <div className="grid gap-2">
@@ -127,10 +119,6 @@ export function LoginPage() {
           </form>
         </CardContent>
       </Card>
-      <p className={cn("text-center text-sm text-muted-foreground")}>
-        Don&apos;t have an account?{" "}
-        <span className="text-foreground">Contact your administrator.</span>
-      </p>
     </AuthLayout>
   )
 }

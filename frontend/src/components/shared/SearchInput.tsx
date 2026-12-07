@@ -17,7 +17,7 @@ export function SearchInput({ value, onChange, placeholder = "Search…", classN
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-10 pr-9 pl-9"
+        className="h-10 pr-9 pl-9 placeholder:text-xs"
       />
       {value ? (
         <button

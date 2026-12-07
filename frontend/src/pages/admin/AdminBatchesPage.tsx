@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { BookOpen, MoreHorizontal, Pencil, Plus, Trash2, UserRound } from "lucide-react"
+import { Archive, CheckCircle2, Eye, Pencil, Plus, Trash2, UserRound } from "lucide-react"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { useListData } from "@/hooks/useListData"
@@ -11,6 +11,12 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { ErrorState } from "@/components/shared/ErrorState"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -23,18 +29,12 @@ import {
 } from "@/components/ui/select"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { formatDate, fullName, getInitials } from "@/lib/format"
 import type { Batch, BatchDetail, Course, Mentor, Student } from "@/lib/types"
@@ -70,10 +70,40 @@ const emptyForm: BatchFormState = {
   classTime: "",
 }
 
-function formatClassSchedule(classDays?: number[], classTime?: string | null): string {
-  if (!classDays || classDays.length === 0) return ""
-  const days = [...classDays].sort().map((d) => DAY_NAMES[d] ?? String(d)).join(", ")
-  return classTime ? `${days} · ${classTime}` : days
+function ClassDayIndicators({
+  classDays,
+  onColor = false,
+}: {
+  classDays?: number[]
+  onColor?: boolean
+}) {
+  const days = classDays ?? []
+  return (
+    <div className="flex shrink-0 items-center gap-1" aria-label={
+      days.length ? `Class days: ${days.slice().sort().map((day) => DAY_NAMES[day]).join(", ")}` : "No class days set"
+    }>
+      {DAY_LABELS.map((label, day) => {
+        const active = days.includes(day)
+        return (
+          <span
+            key={day}
+            aria-hidden="true"
+            className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-medium sm:size-7 sm:text-[11px] ${
+              onColor
+                ? active
+                  ? "border-fuchsia-800 bg-fuchsia-800 text-white"
+                  : "border-white bg-white text-muted-foreground"
+                : active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground"
+            }`}
+          >
+            {label}
+          </span>
+        )
+      })}
+    </div>
+  )
 }
 
 interface BatchFormDialogProps {
@@ -92,6 +122,7 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
 
   const set = <K extends keyof BatchFormState>(key: K, value: BatchFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+  const selectedMentor = mentors.find((mentor) => mentor.id === form.mentorId)
 
   useEffect(() => {
     if (!open) return
@@ -176,7 +207,9 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
               <Label>Course</Label>
               <Select value={form.courseId} onValueChange={(v) => set("courseId", v ?? "")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select course" />
+                  <SelectValue placeholder="Select course">
+                    {courses.find((course) => course.id === form.courseId)?.title}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {courses.map((course) => (
@@ -191,7 +224,11 @@ function BatchFormDialog({ open, onOpenChange, batch, courses, mentors, onSaved 
               <Label>Mentor</Label>
               <Select value={form.mentorId} onValueChange={(v) => set("mentorId", v ?? "")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select mentor" />
+                  <SelectValue placeholder="Select mentor">
+                    {selectedMentor
+                      ? fullName(selectedMentor.user.firstName, selectedMentor.user.lastName)
+                      : undefined}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>
@@ -393,63 +430,75 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
 
   return (
     <Dialog open={Boolean(batchId)} onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-hidden p-4 sm:max-w-2xl sm:p-5" showCloseButton={false}>
         {loading && !detail ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading batch…</p>
         ) : detail ? (
           <>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <span
-                  className="inline-block size-3 rounded-full"
-                  style={{ background: detail.course.color ?? "var(--color-accent)" }}
-                />
-                {detail.name} <span className="text-sm font-normal text-muted-foreground">({detail.code})</span>
-              </DialogTitle>
+            <DialogHeader className="sr-only">
+              <DialogTitle>{detail.name} batch details</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <p className="text-xs text-muted-foreground">Course</p>
-                <p className="text-sm font-medium">{detail.course.title}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Mentor</p>
-                <p className="text-sm font-medium">
-                  {detail.mentor
-                    ? fullName(detail.mentor.user.firstName, detail.mentor.user.lastName)
-                    : "Not set"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Status</p>
-                <StatusBadge status={detail.status} />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Schedule</p>
-                <p className="text-sm font-medium">
-                  {formatClassSchedule(detail.classDays as number[] | undefined, detail.classTime) ||
-                    "Not set"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Dates</p>
-                <p className="text-sm font-medium">
-                  {formatDate(detail.startDate)} – {formatDate(detail.endDate)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Capacity</p>
-                <p className="text-sm font-medium">
-                  {detail.students.length} / {detail.capacity} students
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Modules</p>
-                <p className="text-sm font-medium">{detail.course.modules.length}</p>
-              </div>
-            </div>
+            <div className="max-h-[calc(90vh-2.5rem)] space-y-5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <section className="relative rounded-3xl bg-gradient-to-r from-pink-600 to-pink-500 p-5 pr-14 text-white shadow-lg sm:p-6 sm:pr-14">
+                <DialogClose
+                  render={<Button variant="ghost" size="icon-sm" className="absolute right-3 top-3 rounded-full text-white hover:bg-white/20 hover:text-white" aria-label="Close batch details" />}
+                >
+                  <span aria-hidden="true" className="text-xl leading-none">×</span>
+                </DialogClose>
+                <div className="mb-5 min-w-0">
+                  <h2 className="truncate text-xl font-bold sm:text-2xl">{detail.name}</h2>
+                  <p className="truncate text-sm text-white/85 sm:text-base">{detail.code}</p>
+                </div>
+                <div className="grid gap-x-5 gap-y-4 sm:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-white/70">Course</p>
+                    <p className="text-sm font-medium">{detail.course.title}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70">Mentor</p>
+                    <p className="text-sm font-medium">
+                      {detail.mentor
+                        ? fullName(detail.mentor.user.firstName, detail.mentor.user.lastName)
+                        : "Not set"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70">Status</p>
+                    <span className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">
+                      {detail.status[0] + detail.status.slice(1).toLowerCase()}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70">Dates</p>
+                    <p className="text-sm font-medium">{formatDate(detail.startDate)} – {formatDate(detail.endDate)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70">Capacity</p>
+                    <p className="text-sm font-medium">{detail.students.length} / {detail.capacity} students</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-white/70">Modules</p>
+                    <p className="text-sm font-medium">{detail.course.modules.length}</p>
+                  </div>
+                  <div className="sm:col-span-3">
+                    <p className="text-xs text-white/70">Schedule</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <ClassDayIndicators
+                        classDays={detail.classDays as number[] | undefined}
+                        onColor
+                      />
+                      {detail.classTime ? (
+                        <span className="text-sm font-medium text-white">{detail.classTime}</span>
+                      ) : null}
+                      {!detail.classDays?.length && !detail.classTime ? (
+                        <span className="text-sm text-white/85">Not set</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </section>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-medium">Students ({detail.students.length})</h3>
               <Button size="sm" variant="outline" onClick={openAssign} disabled={busy}>
                 <UserRound /> Assign students
@@ -492,6 +541,7 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
                 ))}
               </div>
             )}
+            </div>
           </>
         ) : null}
       </DialogContent>
@@ -506,7 +556,7 @@ function BatchDetailDialog({ batchId, onClose, onSaved }: BatchDetailDialogProps
               All students are already in this batch.
             </p>
           ) : (
-            <div className="max-h-64 divide-y overflow-y-auto rounded-lg border">
+            <div className="max-h-64 divide-y overflow-y-auto border">
               {availableStudents.map((student) => (
                 <label
                   key={student.id}
@@ -556,6 +606,10 @@ export function AdminBatchesPage() {
   const [editingBatch, setEditingBatch] = useState<Batch | null>(null)
   const [detailBatchId, setDetailBatchId] = useState<string | null>(null)
   const [deletingBatch, setDeletingBatch] = useState<Batch | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{
+    batch: Batch
+    status: "ACTIVE" | "COMPLETED" | "ARCHIVED"
+  } | null>(null)
 
   const courses = useListData<Course>("/admin/courses?page=1&limit=100", [])
   const mentors = useListData<Mentor>("/admin/mentors?page=1&limit=100&status=ACTIVE", [])
@@ -590,6 +644,21 @@ export function AdminBatchesPage() {
     }
   }
 
+  const changeBatchStatus = async () => {
+    if (!statusTarget) return
+    try {
+      await api.patch(`/admin/batches/${statusTarget.batch.id}`, {
+        status: statusTarget.status,
+      })
+      toast.success(`Batch marked ${statusTarget.status.toLowerCase()}.`)
+      refetch()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setStatusTarget(null)
+    }
+  }
+
   const columns: Column<Batch>[] = [
     {
       key: "batch",
@@ -606,11 +675,6 @@ export function AdminBatchesPage() {
           </div>
         </div>
       ),
-    },
-    {
-      key: "course",
-      header: "Course",
-      cell: (b) => <span className="text-sm">{b.course.title}</span>,
     },
     {
       key: "mentor",
@@ -634,11 +698,15 @@ export function AdminBatchesPage() {
       key: "schedule",
       header: "Schedule",
       cell: (b) => {
-        const schedule = formatClassSchedule(b.classDays as number[] | undefined, b.classTime)
         return (
-          <div className="text-sm">
-            <p>{schedule || "Not set"}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-[245px] space-y-1">
+            <div className="flex items-center gap-2">
+              <ClassDayIndicators classDays={b.classDays as number[] | undefined} />
+              {!b.classDays?.length ? (
+                <span className="text-xs text-muted-foreground">Not set</span>
+              ) : null}
+            </div>
+            <p className="whitespace-nowrap text-xs text-muted-foreground">
               {formatDate(b.startDate)} – {formatDate(b.endDate)}
             </p>
           </div>
@@ -648,35 +716,83 @@ export function AdminBatchesPage() {
     {
       key: "status",
       header: "Status",
-      cell: (b) => <StatusBadge status={b.status} />,
+      cell: (b) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-auto rounded-full px-0 py-0 hover:bg-transparent"
+                aria-label={`Change ${b.name} status`}
+              />
+            }
+          >
+            <StatusBadge status={b.status} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {b.status === "ACTIVE" ? (
+              <>
+                <DropdownMenuItem
+                  onClick={() => setStatusTarget({ batch: b, status: "COMPLETED" })}
+                >
+                  <CheckCircle2 /> Mark completed
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setStatusTarget({ batch: b, status: "ARCHIVED" })}
+                >
+                  <Archive /> Archive
+                </DropdownMenuItem>
+              </>
+            ) : (
+              <DropdownMenuItem
+                onClick={() => setStatusTarget({ batch: b, status: "ACTIVE" })}
+              >
+                <CheckCircle2 /> Activate
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
     },
     {
       key: "actions",
       header: "",
-      className: "w-12 text-right",
+      className: "w-36 text-right",
       cell: (b) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Actions" />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setDetailBatchId(b.id)}>
-              <BookOpen /> View details
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingBatch(b)
-                setFormOpen(true)
-              }}
-            >
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setDeletingBatch(b)}>
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="View batch details"
+            title="View details"
+            onClick={() => setDetailBatchId(b.id)}
+          >
+            <Eye />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Edit batch"
+            title="Edit"
+            onClick={() => {
+              setEditingBatch(b)
+              setFormOpen(true)
+            }}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Delete batch"
+            title="Delete"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeletingBatch(b)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
       ),
     },
   ]
@@ -765,6 +881,31 @@ export function AdminBatchesPage() {
       />
 
       <BatchDetailDialog batchId={detailBatchId} onClose={() => setDetailBatchId(null)} onSaved={refetch} />
+
+      <ConfirmDialog
+        open={Boolean(statusTarget)}
+        onOpenChange={(open) => { if (!open) setStatusTarget(null) }}
+        title={
+          statusTarget?.status === "ACTIVE"
+            ? "Activate batch"
+            : statusTarget?.status === "COMPLETED"
+              ? "Mark batch completed"
+              : "Archive batch"
+        }
+        description={
+          statusTarget
+            ? `Change "${statusTarget.batch.name}" to ${statusTarget.status.toLowerCase()}?`
+            : undefined
+        }
+        confirmLabel={
+          statusTarget?.status === "ACTIVE"
+            ? "Activate"
+            : statusTarget?.status === "COMPLETED"
+              ? "Mark completed"
+              : "Archive"
+        }
+        onConfirm={changeBatchStatus}
+      />
 
       <ConfirmDialog
         open={Boolean(deletingBatch)}

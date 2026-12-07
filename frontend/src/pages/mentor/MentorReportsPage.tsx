@@ -159,7 +159,7 @@ export function MentorReportsPage() {
             placeholder="Search by name or email…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="sm:w-72"
+            className="placeholder:text-xs sm:w-72"
           />
           <Select value={batchId} onValueChange={(value) => setBatchId(value ?? "all")}>
             <SelectTrigger className="sm:w-56">

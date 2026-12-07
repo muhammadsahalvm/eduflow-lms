@@ -7,6 +7,7 @@ import {
   createStudentSchema,
   updateStudentSchema,
   studentStatusSchema,
+  mentorStatusSchema,
   assignBatchSchema,
   resetPasswordSchema,
   createMentorSchema,
@@ -378,6 +379,7 @@ router.post('/mentors', validate(createMentorSchema), admin.createMentor);
  */
 router.get('/mentors/:id', admin.getMentor);
 router.patch('/mentors/:id', validate(updateMentorSchema), admin.updateMentor);
+router.patch('/mentors/:id/status', validate(mentorStatusSchema), admin.setMentorStatus);
 router.delete('/mentors/:id', admin.deleteMentor);
 router.post(
   '/mentors/:id/reset-password',

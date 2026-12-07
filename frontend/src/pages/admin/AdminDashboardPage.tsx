@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   BookOpen,
   BookPlus,
+  Bell,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -9,13 +10,13 @@ import {
   Clock3,
   FileSpreadsheet,
   Library,
-  Megaphone,
   PackagePlus,
-  SquareArrowOutUpRight,
   TrendingUp,
   UserCheck,
   UserPlus,
   Users,
+  UsersRound,
+  Wallet,
 } from "lucide-react"
 import {
   Area,
@@ -38,8 +39,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useApi } from "@/hooks/useApi"
 import { api, getErrorMessage } from "@/lib/api"
-import { formatMoney } from "@/lib/format"
-import type { Announcement, Batch, DashboardStats, FeeOverview } from "@/lib/types"
+import { formatMoney, timeAgo } from "@/lib/format"
+import type { Batch, DashboardStats, FeeOverview } from "@/lib/types"
 
 type EnrollmentPeriod = "weekly" | "monthly" | "yearly"
 type FetchableEnrollmentPeriod = Exclude<EnrollmentPeriod, "monthly">
@@ -63,18 +64,19 @@ interface BatchAttendanceStatus {
   data: { marked: boolean }
 }
 
+interface AdminNotification {
+  id: string
+  title: string
+  body: string
+  type: string
+  isRead: boolean
+  link: string | null
+  createdAt: string
+}
+
 interface AdminDashboardData {
   stats: DashboardStats & FeeOverview
   charts: { studentChart: StudentTrendPoint[] }
-  upcomingAnnouncements: Announcement[]
-  upcomingAssignments: UpcomingAssignment[]
-}
-
-interface UpcomingAssignment {
-  id: string
-  title: string
-  dueDate: string | null
-  batch: { name: string; code: string }
 }
 
 interface BatchReport {
@@ -187,7 +189,13 @@ export function AdminDashboardPage() {
   const [attendanceByBatch, setAttendanceByBatch] = useState<Record<string, boolean>>({})
   const { data, loading, error, refetch } = useApi<AdminDashboardData>("/admin/dashboard")
   const courseReport = useApi<BatchReport>("/admin/reports/batches")
+  const notifications = useApi<AdminNotification[]>("/admin/notifications?limit=50")
   const batchList = useApi<Batch[]>("/admin/batches?limit=100")
+
+  useEffect(() => {
+    const refreshTimer = window.setInterval(notifications.refetch, 30_000)
+    return () => window.clearInterval(refreshTimer)
+  }, [notifications.refetch])
 
   useEffect(() => {
     if (!batchList.data) return
@@ -250,7 +258,7 @@ export function AdminDashboardPage() {
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Institution Dashboard" description="Records for students, mentors, batches and courses." />
+        <PageHeader title="Dashboard" description="Overview of students, mentors, courses, and fees." />
         <ErrorState message={error ?? "Dashboard could not be loaded."} onRetry={refetch} />
       </div>
     )
@@ -263,18 +271,21 @@ export function AdminDashboardPage() {
   const paymentProgress = stats.totalStudents > 0 ? Math.min(100, (selectedPaymentCount / stats.totalStudents) * 100) : 0
   const enrollmentTrend = trendPeriod === "monthly" ? data.charts.studentChart : trendCache[trendPeriod] ?? []
   const trendDescription = {
-    weekly: "New student registrations · last 7 days",
-    monthly: "New student registrations · last 6 months",
-    yearly: "New student registrations · last 12 months",
+    weekly: "New students · last 7 days",
+    monthly: "New students · last 6 months",
+    yearly: "New students · last 12 months",
   }[trendPeriod]
   const calendarDays = monthGrid(calendarMonth)
   const selectedBatches = batchesForDate(batchList.data ?? [], selectedDate)
+  const featuredCourseNotifications = notifications.data?.filter(
+    (notification) => notification.title === "Student interested in a course"
+  ) ?? []
 
   return (
     <div className="animate-page space-y-6 pb-4">
       <PageHeader
-        title="Institution Dashboard"
-        description="Records for students, mentors, batches and courses."
+        title="Dashboard"
+        description="Overview of students, mentors, courses, and fees."
       />
 
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -283,7 +294,7 @@ export function AdminDashboardPage() {
           value={stats.totalStudents}
           icon={Users}
           tone="neutral"
-          hint="Across active cohorts"
+          hint="Currently enrolled"
           to="/admin/students"
           compact
         />
@@ -292,16 +303,16 @@ export function AdminDashboardPage() {
           value={stats.totalMentors}
           icon={UserCheck}
           tone="neutral"
-          hint="On faculty"
+          hint="Teaching staff"
           to="/admin/mentors"
           compact
         />
         <StatCard
           title="Batches"
           value={stats.totalBatches}
-          icon={BookOpen}
+          icon={UsersRound}
           tone="neutral"
-          hint="Cohorts on record"
+          hint="Active cohorts"
           to="/admin/batches"
           compact
         />
@@ -310,24 +321,24 @@ export function AdminDashboardPage() {
           value={stats.totalCourses}
           icon={Library}
           tone="neutral"
-          hint="Curriculum catalog"
+          hint="Available courses"
           to="/admin/courses"
           compact
         />
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-12">
-        <div className="grid min-w-0 content-start gap-4 xl:col-span-7">
+      <div className="grid items-stretch gap-4 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           <div className="grid items-stretch gap-4 md:grid-cols-2">
             <div className="grid auto-rows-fr gap-4">
               <Card className="justify-center">
-                <CardHeader className="pb-1"><CardTitle>Total Payment Amount</CardTitle></CardHeader>
+                <CardHeader className="pb-1"><CardTitle>Fees collected</CardTitle></CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold tracking-tight tabular-nums">{formatRupees(stats.totalCollected)}</p>
                 </CardContent>
               </Card>
               <Card className="justify-center">
-                <CardHeader className="pb-1"><CardTitle>Total Pending Amount</CardTitle></CardHeader>
+                <CardHeader className="pb-1"><CardTitle>Fees outstanding</CardTitle></CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold tracking-tight tabular-nums text-primary">{formatRupees(stats.totalOutstanding)}</p>
                 </CardContent>
@@ -335,14 +346,13 @@ export function AdminDashboardPage() {
             </div>
 
             <Card className="h-full justify-center">
-              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+              <CardHeader className="flex-row flex-wrap items-center justify-between gap-6">
                 <div className="flex items-center gap-3">
                   <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Users className="size-5" />
+                    <Wallet className="size-5" />
                   </span>
                   <div>
-                    <CardTitle>Student payment status</CardTitle>
-                    <p className="mt-1 text-sm text-muted-foreground">Paid and outstanding students</p>
+                    <CardTitle>Payment status</CardTitle>
                   </div>
                 </div>
                 <div className="inline-flex rounded-full bg-muted p-1" role="group" aria-label="Student payment status filter">
@@ -362,11 +372,11 @@ export function AdminDashboardPage() {
               <CardContent className="space-y-4">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-sm text-muted-foreground">{paymentStatus === "pending" ? "Students with fees due" : "Students paid in full"}</p>
+                    <p className="text-sm text-muted-foreground">{paymentStatus === "pending" ? "Due students" : "Paid students"}</p>
                     <p className={`mt-1 text-3xl font-bold leading-none tracking-tight tabular-nums ${paymentStatus === "completed" ? "text-positive" : "text-foreground"}`}>{selectedPaymentCount}</p>
                   </div>
                   <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-                    {Math.round(paymentProgress)}% of students
+                    {Math.round(paymentProgress)}%
                   </span>
                 </div>
                 <div className="h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${selectedPaymentCount} ${paymentStatus} students, ${Math.round(paymentProgress)} percent`}>
@@ -403,7 +413,7 @@ export function AdminDashboardPage() {
             </CardHeader>
             <CardContent className="pt-2">
               {trendLoading ? (
-                <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">Loading enrollment history…</div>
+                <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">Loading enrollment data…</div>
               ) : trendError ? (
                 <div className="flex h-56 flex-col items-center justify-center gap-2 text-center">
                   <p className="text-sm text-muted-foreground">{trendError}</p>
@@ -445,11 +455,15 @@ export function AdminDashboardPage() {
               )}
             </CardContent>
           </Card>
-          <DashboardAnnouncements announcements={data.upcomingAnnouncements} />
-          <DashboardAssignments assignments={data.upcomingAssignments} />
+          <DashboardNotifications
+            notifications={featuredCourseNotifications}
+            loading={notifications.loading}
+            error={notifications.error}
+            onRetry={notifications.refetch}
+          />
         </div>
 
-        <div className="grid min-w-0 content-start gap-4 xl:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
             <Card className="h-fit self-start py-2">
               <CardContent className="grid grid-cols-4 gap-2 p-2">
               {QUICK_ACTIONS.map((action) => (
@@ -470,49 +484,53 @@ export function AdminDashboardPage() {
           <Card className="h-fit self-start">
             <CardHeader className="gap-1">
               <div>
-                <CardTitle>Enrollments by course</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">Current students grouped by course</p>
+                  <CardTitle>Students by course</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">Current enrollment across courses</p>
               </div>
             </CardHeader>
             <CardContent>
               {courseReport.loading ? (
-                <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">Loading course breakdown…</div>
+                <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">Loading course data…</div>
               ) : courseReport.error ? (
                 <div className="flex h-52 flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-muted-foreground">Course enrollment data could not be loaded.</p>
+                  <p className="text-sm text-muted-foreground">Could not load course data.</p>
                   <Button variant="outline" size="sm" onClick={courseReport.refetch}>Try again</Button>
                 </div>
               ) : courseSlices.length === 0 ? (
-                <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">No course enrollments to display.</div>
+                <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">No course enrollments yet.</div>
               ) : (
                 <div className="grid items-center gap-3 sm:grid-cols-[minmax(130px,0.9fr)_minmax(0,1.1fr)]">
-                  <div className="relative mx-auto h-48 w-full max-w-[220px]" role="img" aria-label={`Donut chart showing ${totalCourseEnrollments} students enrolled across ${courseSlices.length} courses`}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={courseSlices} dataKey="students" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={2} stroke="var(--ef-paper-2)" strokeWidth={2}>
-                          {courseSlices.map((slice, index) => (
-                            <Cell key={slice.name} fill={COURSE_COLORS[index % COURSE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={{ borderRadius: 12, borderColor: "var(--ef-rule)", background: "var(--ef-paper-2)" }}
-                          formatter={(value, name) => [Number(value ?? 0).toLocaleString(), name]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-2xl font-bold tabular-nums">{totalCourseEnrollments.toLocaleString()}</span>
-                      <span className="text-xs text-muted-foreground">Enrollments</span>
+                  <div className="mx-auto w-full max-w-[220px]">
+                    <div className="relative h-48 w-full" role="img" aria-label={`Donut chart showing enrollment percentages across ${courseSlices.length} courses`}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={courseSlices} dataKey="students" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={2} stroke="var(--ef-paper-2)" strokeWidth={2}>
+                            {courseSlices.map((slice, index) => (
+                              <Cell key={slice.name} fill={COURSE_COLORS[index % COURSE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{ borderRadius: 12, borderColor: "var(--ef-rule)", background: "var(--ef-paper-2)" }}
+                            formatter={(value, name) => {
+                              const count = Number(value ?? 0)
+                              const percent = totalCourseEnrollments > 0 ? Math.round((count / totalCourseEnrollments) * 100) : 0
+                              return [`${percent}%`, String(name)]
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
                     </div>
+                    <p className="mt-1 text-center text-xs text-muted-foreground">
+                      <span className="font-semibold tabular-nums text-foreground">{totalCourseEnrollments.toLocaleString()}</span> total enrollments
+                    </p>
                   </div>
                   <ul className="grid gap-2" aria-label="Enrollment counts by course">
                     {courseSlices.map((slice, index) => {
-                      const percent = totalCourseEnrollments > 0 ? Math.round((slice.students / totalCourseEnrollments) * 100) : 0
+                      const shortName = slice.name.replace(/\s*\([^)]*\)\s*$/, "").trim()
                       return (
                         <li key={slice.name} className="flex min-w-0 items-center gap-2 text-sm">
                           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COURSE_COLORS[index % COURSE_COLORS.length] }} />
-                          <span className="min-w-0 flex-1 truncate" title={slice.name}>{slice.name}</span>
-                          <span className="shrink-0 font-semibold tabular-nums">{percent}%</span>
+                          <span className="min-w-0 truncate" title={slice.name}>{shortName}</span>
                         </li>
                       )
                     })}
@@ -526,7 +544,7 @@ export function AdminDashboardPage() {
             <CardHeader className="gap-4 pb-3">
               <div>
                 <CardTitle>Batch calendar</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">Select a date to view its batches</p>
+                <p className="mt-1 text-sm text-muted-foreground">Select a date to view batches</p>
               </div>
               <div className="-mx-6 grid grid-cols-[1fr_auto_1fr] items-center px-[35px]">
                 <Button variant="ghost" size="icon" aria-label="Previous month" className="justify-self-start rounded-full bg-muted/70" onClick={() => {
@@ -548,8 +566,8 @@ export function AdminDashboardPage() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-7 gap-y-1 text-center">
+            <CardContent className="space-y-3">
+              <div className="grid shrink-0 grid-cols-7 gap-y-1 text-center">
                 {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
                   <span key={`${day}-${index}`} className="py-1 text-[10px] font-semibold text-muted-foreground">{day}</span>
                 ))}
@@ -576,23 +594,23 @@ export function AdminDashboardPage() {
                   )
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[11px] text-muted-foreground">
+              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5 text-primary" /> Scheduled</span>
                 <span className="inline-flex items-center gap-1"><CircleCheck className="size-3.5 text-positive" /> Completed</span>
               </div>
-              <div className="space-y-2 border-t border-border/70 pt-3">
-                <p className="text-sm font-semibold">{selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</p>
+              <div className="flex flex-col space-y-2 border-t border-border/70 pt-3">
+                <p className="shrink-0 text-sm font-semibold">{selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</p>
                 {batchList.loading ? (
-                  <p className="text-xs text-muted-foreground">Loading batch schedule…</p>
+                  <p className="text-xs text-muted-foreground">Loading schedule…</p>
                 ) : batchList.error ? (
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-muted-foreground">Could not load the batch schedule.</p>
+                    <p className="text-xs text-muted-foreground">Could not load schedule.</p>
                     <Button variant="outline" size="sm" onClick={batchList.refetch}>Retry</Button>
                   </div>
                 ) : selectedBatches.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No scheduled or completed batches.</p>
+                  <p className="text-xs text-muted-foreground">No batches for this date.</p>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="max-h-32 space-y-2 overflow-y-auto overscroll-contain">
                     {selectedBatches.map((batch) => {
                       const completed = batch.status === "COMPLETED" || Boolean(attendanceByBatch[batch.id])
                       return (
@@ -620,92 +638,58 @@ export function AdminDashboardPage() {
   )
 }
 
-function DashboardAnnouncements({ announcements }: { announcements: Announcement[] }) {
+function DashboardNotifications({
+  notifications,
+  loading,
+  error,
+  onRetry,
+}: {
+  notifications: AdminNotification[]
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+}) {
   return (
-    <Card>
+    <Card id="notifications" className="h-fit">
       <CardHeader className="flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Megaphone className="size-4.5" />
+            <Bell className="size-4.5" />
           </span>
           <div>
-            <CardTitle>Announcements</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">Latest institution updates</p>
+            <CardTitle>Course interest</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">Students interested in featured courses</p>
           </div>
         </div>
-        <Link
-          to="/admin/announcements"
-          aria-label="View all announcements"
-          title="View all announcements"
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-        >
-          <SquareArrowOutUpRight className="size-4" />
-        </Link>
       </CardHeader>
       <CardContent>
-        {announcements.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">No announcements to display.</p>
+        {loading && notifications.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">Loading notifications…</p>
+        ) : error ? (
+          <div className="flex items-center justify-between gap-3 py-3">
+            <p className="text-sm text-muted-foreground">Could not load notifications.</p>
+            <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
+          </div>
+        ) : notifications.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">No course interest yet.</p>
         ) : (
-          <ul className="divide-y divide-border/70">
-            {announcements.slice(0, 4).map((announcement) => {
-              const date = announcement.publishedAt ?? announcement.scheduledAt
-              return (
-                <li key={announcement.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <Megaphone className="size-3.5" />
+          <ul className="max-h-48 divide-y divide-border/70 overflow-y-auto overscroll-contain">
+            {notifications.map((notification) => (
+                <li key={notification.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <BookOpen className="size-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{announcement.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{announcement.content}</p>
+                    <div className="flex items-center gap-2">
+                      {!notification.isRead && <span className="size-1.5 shrink-0 rounded-full bg-primary" />}
+                      <p className="truncate text-sm font-semibold">Course interest</p>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{notification.body}</p>
                   </div>
-                  {date && <time className="shrink-0 pt-0.5 text-[10px] text-muted-foreground" dateTime={date}>{new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function DashboardAssignments({ assignments }: { assignments: UpcomingAssignment[] }) {
-  return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3">
-        <div>
-          <CardTitle>Upcoming assignments</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">Upcoming work across active batches</p>
-        </div>
-        <Link
-          to="/admin/assignments"
-          aria-label="View all assignments"
-          title="View all assignments"
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-        >
-          <SquareArrowOutUpRight className="size-4" />
-        </Link>
-      </CardHeader>
-      <CardContent>
-        {assignments.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">No upcoming assignments.</p>
-        ) : (
-          <ul className="divide-y divide-border/70">
-            {assignments.slice(0, 5).map((assignment) => (
-              <li key={assignment.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <CalendarDays className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{assignment.title}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{assignment.batch.name} · {assignment.batch.code}</p>
-                </div>
-                {assignment.dueDate && (
-                  <time dateTime={assignment.dueDate} className="shrink-0 text-xs text-muted-foreground">
-                    {new Date(assignment.dueDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  <time className="shrink-0 pt-0.5 text-[10px] text-muted-foreground" dateTime={notification.createdAt}>
+                    {timeAgo(notification.createdAt)}
                   </time>
-                )}
-              </li>
+                </li>
             ))}
           </ul>
         )}

@@ -271,6 +271,24 @@ export function AdminStudentDetailPage() {
             </div>
           </div>
 
+          <section className="space-y-3 rounded-lg border bg-card p-5">
+            <div>
+              <h2 className="text-lg font-semibold">Student information</h2>
+              <p className="text-sm text-muted-foreground">Personal and contact details</p>
+            </div>
+            <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div><p className="text-xs text-muted-foreground">Email</p><p className="text-sm font-medium">{s.user.email}</p></div>
+              <div><p className="text-xs text-muted-foreground">Phone</p><p className="text-sm font-medium">{s.user.phone || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Address</p><p className="text-sm font-medium">{s.user.address || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Date of birth</p><p className="text-sm font-medium">{s.dateOfBirth ? formatDate(s.dateOfBirth) : "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Gender</p><p className="text-sm font-medium">{s.gender || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Parent / guardian</p><p className="text-sm font-medium">{s.parentName || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Parent phone</p><p className="text-sm font-medium">{s.parentPhone || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Emergency contact</p><p className="text-sm font-medium">{s.emergencyContact || "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Admission number</p><p className="text-sm font-medium">{s.admissionNumber}</p></div>
+            </div>
+          </section>
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard title="Attendance" value={`${(s.stats?.attendancePercent ?? 0)}%`} icon={UserRound} tone="info" hint={`${(s.stats?.attendanceRecords ?? 0)} records`} />
             <StatCard title="Assignments" value={(s.stats?.assignmentsSubmitted ?? 0)} icon={ShieldCheck} tone="primary" hint={`Avg ${(s.stats?.averageMarks ?? 0)}`} />

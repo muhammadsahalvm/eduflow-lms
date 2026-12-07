@@ -18,7 +18,11 @@ export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
 
-  const entries = NAV_ITEMS[user?.role ?? "ADMIN"] ?? []
+  const entries = (NAV_ITEMS[user?.role ?? "ADMIN"] ?? []).filter((entry) => {
+    if (user?.role !== "ADMIN") return true
+    if ("section" in entry) return entry.section !== "Analytics"
+    return entry.to !== "/admin/reports" && entry.to !== "/admin/activity" && entry.to !== "/admin/settings"
+  })
   const role = (user?.role ?? "ADMIN").toLowerCase()
 
   return (

@@ -3,6 +3,7 @@ import { Users, BookOpen, ClipboardList } from "lucide-react"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { SearchInput } from "@/components/shared/SearchInput"
 import { PageLoader } from "@/components/shared/PageLoader"
 import { ErrorState } from "@/components/shared/ErrorState"
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -36,6 +37,7 @@ export function MentorBatchesPage() {
   const [batches, setBatches] = useState<MentorBatch[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
   const [detailId, setDetailId] = useState<string | null>(null)
   const [lessonTarget, setLessonTarget] = useState<{
     studentId: string
@@ -60,6 +62,10 @@ export function MentorBatchesPage() {
     void load()
   }, [])
 
+  const filteredBatches = batches?.filter((batch) =>
+    `${batch.name} ${batch.code} ${batch.course.title}`.toLowerCase().includes(search.trim().toLowerCase())
+  ) ?? []
+
   if (loading && !batches) return <PageLoader />
   if (error && !batches) {
     return (
@@ -74,15 +80,30 @@ export function MentorBatchesPage() {
     <div className="space-y-6">
       <PageHeader title="My Batches" description="Batches assigned to you." />
 
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Search name, code or course…"
+          className="w-full sm:w-72"
+        />
+      </div>
+
       {batches && batches.length === 0 ? (
         <EmptyState
           icon={BookOpen}
           title="No batches yet"
           description="Batches assigned to you will appear here."
         />
+      ) : filteredBatches.length === 0 ? (
+        <EmptyState
+          icon={BookOpen}
+          title="No batches found"
+          description="Try a different name, code or course."
+        />
       ) : (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {batches?.map((batch) => (
+          {filteredBatches.map((batch) => (
             <Card key={batch.id} className="transition-colors  hover:border-primary/40 ">
               <CardContent className="space-y-4 p-6">
                 <div className="flex items-start justify-between gap-3">

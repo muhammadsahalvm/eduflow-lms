@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react"
 import {
   FileText,
   Layers,
-  MoreHorizontal,
   Paperclip,
   Pencil,
   Plus,
@@ -31,13 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { formatDate } from "@/lib/format"
 import type { Course, CourseDetail, CourseModule, Lesson } from "@/lib/types"
 
@@ -476,6 +468,13 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
     }
   }
 
+  useEffect(() => {
+    setDetail(null)
+    if (courseId) void load()
+    // load uses the current courseId; rerun only when the selected course changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId])
+
   const addModule = () => {
     setEditingModule(null)
     setModuleDialogCourseId(courseId ?? "")
@@ -527,7 +526,7 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
 
   return (
     <Dialog open={Boolean(courseId)} onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-hidden sm:max-w-2xl">
         {loading && !detail ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading course…</p>
         ) : detail ? (
@@ -562,13 +561,14 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
               </Button>
             </div>
 
-            {detail.modules.length === 0 ? (
-              <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
-                No modules yet. Add your first module.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {detail.modules.map((module, moduleIndex) => (
+            <div className="max-h-[max(8rem,calc(90vh-20rem))] min-h-0 overflow-y-auto pr-1">
+              {detail.modules.length === 0 ? (
+                <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
+                  No modules yet. Add your first module.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {detail.modules.map((module, moduleIndex) => (
                   <div key={module.id} className="rounded-lg border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
@@ -592,29 +592,27 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
                         >
                           <Plus /> Lesson
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={<Button variant="ghost" size="icon-sm" aria-label="Module actions" />}
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Edit module ${module.title}`}
+                          title="Edit module"
+                          onClick={() => editModule(module)}
+                        >
+                          <Pencil />
+                        </Button>
+                        {!module.kind || module.kind === "STANDARD" ? (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Delete module ${module.title}`}
+                            title="Delete module"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteTarget({ kind: "module", id: module.id })}
                           >
-                            <MoreHorizontal />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => editModule(module)}>
-                              <Pencil /> Edit module
-                            </DropdownMenuItem>
-                            {!module.kind || module.kind === "STANDARD" ? (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onClick={() => setDeleteTarget({ kind: "module", id: module.id })}
-                                >
-                                  <Trash2 /> Delete module
-                                </DropdownMenuItem>
-                              </>
-                            ) : null}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                            <Trash2 />
+                          </Button>
+                        ) : null}
                       </div>
                     </div>
                     {module.lessons.length > 0 ? (
@@ -666,9 +664,10 @@ function CourseDetailDialog({ courseId, onClose, onSaved }: CourseDetailDialogPr
                       <p className="mt-2 text-xs text-muted-foreground">No lessons yet.</p>
                     )}
                   </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </>
         ) : null}
       </DialogContent>
@@ -778,30 +777,41 @@ export function AdminCoursesPage() {
     {
       key: "actions",
       header: "",
-      className: "w-12 text-right",
+      className: "w-36 text-right",
       cell: (c) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Actions" />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setDetailCourseId(c.id)}>
-              <Layers /> Manage modules
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingCourse(c)
-                setFormOpen(true)
-              }}
-            >
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setDeletingCourse(c)}>
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Manage course modules"
+            title="Manage modules"
+            onClick={() => setDetailCourseId(c.id)}
+          >
+            <Layers />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Edit course"
+            title="Edit"
+            onClick={() => {
+              setEditingCourse(c)
+              setFormOpen(true)
+            }}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Delete course"
+            title="Delete"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeletingCourse(c)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
       ),
     },
   ]

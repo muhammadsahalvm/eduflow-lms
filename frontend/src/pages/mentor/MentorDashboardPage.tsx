@@ -227,9 +227,9 @@ export function MentorDashboardPage() {
         </CardContent>
       </Card>
 
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="My Batches" value={stats.batches} icon={BookOpen} tone="neutral" hint="Assigned cohorts" to="/mentor/batches" />
-        <StatCard title="Total Students" value={stats.totalStudents} icon={Users} tone="info" hint="Across your batches" to="/mentor/batches" />
+      <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard title="My Batches" value={stats.batches} icon={BookOpen} tone="neutral" hint="Assigned cohorts" to="/mentor/batches" compact />
+        <StatCard title="Total Students" value={stats.totalStudents} icon={Users} tone="neutral" hint="Across your batches" to="/mentor/batches" compact />
         <StatCard
           title="Attendance Today"
           value={stats.todayAttendanceMarked}
@@ -237,6 +237,7 @@ export function MentorDashboardPage() {
           tone="info"
           hint={stats.todayAttendanceMarked === 0 ? "Not marked yet" : "records saved"}
           to="/mentor/attendance"
+          compact
         />
         <StatCard
           title="Pending Reviews"
@@ -245,12 +246,13 @@ export function MentorDashboardPage() {
           tone={stats.pendingReviews > 0 ? "warning" : "success"}
           hint={stats.pendingReviews === 0 ? "All caught up" : "submissions to grade"}
           to="/mentor/assignments"
+          compact
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Link to="/mentor/batches" className="group">
-          <Card className="transition-colors group- group-hover:border-primary/40 group-">
+          <Card className="transition-colors hover:border-primary/40">
             <CardHeader>
               <CardTitle>My Batches</CardTitle>
             </CardHeader>
@@ -297,7 +299,7 @@ export function MentorDashboardPage() {
         </Link>
 
         <Link to="/mentor/assignments" className="group">
-          <Card className="transition-colors group- group-hover:border-primary/40 group-">
+          <Card className="transition-colors hover:border-primary/40">
             <CardHeader>
               <CardTitle>Upcoming Assignments</CardTitle>
             </CardHeader>
@@ -327,7 +329,7 @@ export function MentorDashboardPage() {
       </div>
 
       <Link to="/mentor/announcements" className="group">
-        <Card className="transition-colors group- group-hover:border-primary/40 group-">
+        <Card className="transition-colors hover:border-primary/40">
           <CardHeader>
             <CardTitle>Recent Announcements</CardTitle>
           </CardHeader>

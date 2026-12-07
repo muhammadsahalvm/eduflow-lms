@@ -277,7 +277,11 @@ export function AdminReportsPage() {
               <Label className="text-xs font-semibold text-muted-foreground">Batch filter</Label>
               <Select value={batchFilter} onValueChange={(v) => setBatchFilter(v ?? "all")}>
                 <SelectTrigger className="w-52">
-                  <SelectValue placeholder="All batches" />
+                  <SelectValue placeholder="All batches">
+                    {batchFilter === "all"
+                      ? "All batches"
+                      : batches.find((batch) => batch.id === batchFilter)?.name}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All batches</SelectItem>

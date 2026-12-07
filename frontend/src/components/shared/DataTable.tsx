@@ -25,6 +25,7 @@ interface DataTableProps<T> {
   loading?: boolean
   emptyMessage?: string
   emptyAction?: ReactNode
+  onRowClick?: (row: T) => void
 }
 
 export function DataTable<T>({
@@ -34,6 +35,7 @@ export function DataTable<T>({
   loading,
   emptyMessage = "No records found.",
   emptyAction,
+  onRowClick,
 }: DataTableProps<T>) {
   if (loading) {
     return <InlineLoader />
@@ -68,7 +70,27 @@ export function DataTable<T>({
         </TableHeader>
         <TableBody>
           {data.map((row) => (
-            <TableRow key={keyExtractor(row)} className="transition-colors hover:bg-muted/40">
+            <TableRow
+              key={keyExtractor(row)}
+              className={cn("transition-colors hover:bg-muted/40", onRowClick && "cursor-pointer")}
+              onClick={(event) => {
+                if (!onRowClick) return
+                const target = event.target
+                if (target instanceof Element && target.closest("a, button, input, [role=button], [role=menuitem]")) return
+                onRowClick(row)
+              }}
+              onKeyDown={(event) => {
+                const target = event.target
+                const isInteractive = target instanceof Element && target.closest("a, button, input, [role=button], [role=menuitem]")
+                if (onRowClick && !isInteractive && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault()
+                  onRowClick(row)
+                }
+              }}
+              role={onRowClick ? "link" : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              aria-label={onRowClick ? "Open record details" : undefined}
+            >
               {columns.map((col) => (
                 <TableCell key={col.key} className={col.className}>
                   {col.cell ? col.cell(row) : null}

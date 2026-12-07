@@ -86,6 +86,10 @@ export const studentStatusSchema = z.object({
   ]),
 });
 
+export const mentorStatusSchema = z.object({
+  status: z.enum([USER_STATUS.INACTIVE, USER_STATUS.SUSPENDED]),
+});
+
 export const assignBatchSchema = z.object({
   batchId: z.string().min(1, 'Batch is required').nullable(),
 });

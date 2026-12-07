@@ -27,13 +27,7 @@ export function SidebarContent({ entries, onNavigate }: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b px-4">
-        <BrandLogo size={32} />
-        <div className="flex flex-col leading-none">
-          <span className="text-[15px] font-medium text-foreground">
-            EduFlow
-          </span>
-          <span className="label-micro mt-1 text-muted-foreground">Academy OS</span>
-        </div>
+        <BrandLogo size={42} full className="max-w-full" />
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {entries.map((entry, index) => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { KeyRound, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { api, getErrorMessage } from "@/lib/api"
 import { useListData } from "@/hooks/useListData"
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -32,7 +33,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -87,7 +87,7 @@ function MentorFormDialog({ open, onOpenChange, mentor, onSaved }: MentorFormDia
       return
     }
     if (!isEdit && !form.phone.trim()) {
-      toast.error("Phone number is required Not set it is used as the initial password.")
+      toast.error("Phone number is required. It is used as the initial password.")
       return
     }
     setSubmitting(true)
@@ -156,7 +156,7 @@ function MentorFormDialog({ open, onOpenChange, mentor, onSaved }: MentorFormDia
               />
               {!isEdit ? (
                 <p className="text-xs text-muted-foreground">
-                  Used to log in Not set the phone number is set as the initial password.
+                  Used to log in. The phone number is set as the initial password.
                 </p>
               ) : null}
             </div>
@@ -242,6 +242,8 @@ export function AdminMentorsPage() {
   const [editingMentor, setEditingMentor] = useState<Mentor | null>(null)
   const [resetMentor, setResetMentor] = useState<Mentor | null>(null)
   const [deletingMentor, setDeletingMentor] = useState<Mentor | null>(null)
+  const [profileMentor, setProfileMentor] = useState<Mentor | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ mentor: Mentor; status: "INACTIVE" | "SUSPENDED" } | null>(null)
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })
@@ -270,6 +272,19 @@ export function AdminMentorsPage() {
       toast.error(getErrorMessage(err))
     } finally {
       setDeletingMentor(null)
+    }
+  }
+
+  const changeStatus = async () => {
+    if (!statusTarget) return
+    try {
+      await api.patch(`/admin/mentors/${statusTarget.mentor.id}/status`, { status: statusTarget.status })
+      toast.success(`Mentor marked ${statusTarget.status.toLowerCase()}.`)
+      refetch()
+    } catch (error) {
+      toast.error(getErrorMessage(error))
+    } finally {
+      setStatusTarget(null)
     }
   }
 
@@ -311,7 +326,23 @@ export function AdminMentorsPage() {
     {
       key: "status",
       header: "Status",
-      cell: (m) => <StatusBadge status={m.user.status} />,
+      cell: (m) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="sm" className="h-auto rounded-full px-0 py-0 hover:bg-transparent" aria-label={`Change ${fullName(m.user.firstName, m.user.lastName)} status`} />}
+          >
+            <StatusBadge status={m.user.status} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem disabled={m.user.status === "INACTIVE"} onClick={() => setStatusTarget({ mentor: m, status: "INACTIVE" })}>
+              Mark inactive
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={m.user.status === "SUSPENDED"} onClick={() => setStatusTarget({ mentor: m, status: "SUSPENDED" })}>
+              Suspend
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
     },
     {
       key: "joined",
@@ -321,30 +352,16 @@ export function AdminMentorsPage() {
     {
       key: "actions",
       header: "",
-      className: "w-12 text-right",
+      className: "w-20 text-right",
       cell: (m) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Actions" />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingMentor(m)
-                setFormOpen(true)
-              }}
-            >
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setResetMentor(m)}>
-              <KeyRound /> Reset password
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setDeletingMentor(m)}>
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${fullName(m.user.firstName, m.user.lastName)}`} onClick={() => { setEditingMentor(m); setFormOpen(true) }}>
+            <Pencil />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${fullName(m.user.firstName, m.user.lastName)}`} className="text-destructive hover:text-destructive" onClick={() => setDeletingMentor(m)}>
+            <Trash2 />
+          </Button>
+        </div>
       ),
     },
   ]
@@ -412,6 +429,7 @@ export function AdminMentorsPage() {
         keyExtractor={(m) => m.id}
         loading={loading}
         emptyMessage="No mentors found."
+        onRowClick={setProfileMentor}
         emptyAction={
           <Button variant="outline" onClick={() => { setEditingMentor(null); setFormOpen(true) }}>
             <Plus /> Add your first mentor
@@ -420,6 +438,24 @@ export function AdminMentorsPage() {
       />
 
       <Pagination meta={meta} onPageChange={setPage} />
+
+      <ConfirmDialog
+        open={Boolean(statusTarget)}
+        onOpenChange={(open) => { if (!open) setStatusTarget(null) }}
+        title={statusTarget?.status === "SUSPENDED" ? "Suspend mentor" : "Mark mentor inactive"}
+        description={statusTarget ? `${fullName(statusTarget.mentor.user.firstName, statusTarget.mentor.user.lastName)} will be marked ${statusTarget.status.toLowerCase()} and unable to sign in.` : undefined}
+        confirmLabel={statusTarget?.status === "SUSPENDED" ? "Suspend" : "Mark inactive"}
+        destructive={statusTarget?.status === "SUSPENDED"}
+        onConfirm={changeStatus}
+      />
+
+      <MentorProfileDialog
+        mentor={profileMentor}
+        onOpenChange={(open) => { if (!open) setProfileMentor(null) }}
+        onEdit={(mentor) => { setProfileMentor(null); setEditingMentor(mentor); setFormOpen(true) }}
+        onReset={(mentor) => { setProfileMentor(null); setResetMentor(mentor) }}
+        onDelete={(mentor) => { setProfileMentor(null); setDeletingMentor(mentor) }}
+      />
 
       <MentorFormDialog
         open={formOpen}
@@ -449,5 +485,76 @@ export function AdminMentorsPage() {
         onConfirm={deleteMentor}
       />
     </div>
+  )
+}
+
+function MentorProfileDialog({
+  mentor,
+  onOpenChange,
+  onEdit,
+  onReset,
+  onDelete,
+}: {
+  mentor: Mentor | null
+  onOpenChange: (open: boolean) => void
+  onEdit: (mentor: Mentor) => void
+  onReset: (mentor: Mentor) => void
+  onDelete: (mentor: Mentor) => void
+}) {
+  const details = mentor ? [
+    ["Role", "Mentor"],
+    ["Email", mentor.user.email],
+    ["Phone", mentor.user.phone || "Not set"],
+    ["Status", mentor.user.status.replace("_", " ")],
+    ["Batches", mentor.batches.map((batch) => batch.name).join(", ") || "Not set"],
+    ["Department", mentor.department || "Not set"],
+    ["Specialization", mentor.specialization || "Not set"],
+    ["Qualification", mentor.qualification || "Not set"],
+    ["Experience", mentor.experience == null ? "Not set" : `${mentor.experience} years`],
+    ["Subjects", mentor.subjects?.join(", ") || "Not set"],
+    ["Joined", formatDate(mentor.user.createdAt)],
+    ["Bio", mentor.bio || "Not set"],
+  ] : []
+
+  return (
+    <Dialog open={Boolean(mentor)} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-hidden p-4 sm:max-w-2xl sm:p-5" showCloseButton={false}>
+        {mentor ? <>
+          <DialogHeader className="sr-only"><DialogTitle>{fullName(mentor.user.firstName, mentor.user.lastName)} profile</DialogTitle></DialogHeader>
+          <div className="max-h-[calc(90vh-2.5rem)] space-y-5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="relative flex items-center gap-5 rounded-3xl bg-gradient-to-r from-pink-600 to-pink-500 p-6 pr-14 text-white shadow-lg sm:p-8 sm:pr-16">
+              <DialogClose render={<Button variant="ghost" size="icon-sm" className="absolute right-3 top-3 rounded-full text-white hover:bg-white/20 hover:text-white" aria-label="Close mentor profile" />}>
+                <span aria-hidden="true" className="text-xl leading-none">×</span>
+              </DialogClose>
+              <Avatar className="size-20 shrink-0 border-4 border-white/50 sm:size-24">
+                <AvatarImage src={mentor.user.profileImage ?? undefined} />
+                <AvatarFallback className="bg-white text-2xl font-bold text-pink-600">{getInitials(mentor.user.firstName, mentor.user.lastName)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <h2 className="truncate text-xl font-bold sm:text-2xl">{fullName(mentor.user.firstName, mentor.user.lastName)}</h2>
+                <p className="truncate text-sm text-white/85 sm:text-base">{mentor.user.email}</p>
+                <span className="mt-3 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Mentor</span>
+              </div>
+            </div>
+            <section className="space-y-4">
+              <h3 className="text-lg font-semibold">Mentor actions</h3>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Button variant="outline" onClick={() => onReset(mentor)}><KeyRound /> Reset password</Button>
+                <Button variant="outline" onClick={() => onEdit(mentor)}><Pencil /> Edit</Button>
+                <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => onDelete(mentor)}><Trash2 /> Delete</Button>
+              </div>
+            </section>
+            <section className="space-y-4">
+              <h3 className="text-lg font-semibold">Account details</h3>
+              <div className="mt-3 rounded-2xl border bg-card px-5">
+                {details.map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(110px,0.7fr)_minmax(0,1.3fr)] gap-4 border-b py-3 last:border-b-0 sm:px-1">
+                  <span className="text-sm text-muted-foreground">{label}</span><span className="break-words text-sm font-medium">{value}</span>
+                </div>)}
+              </div>
+            </section>
+          </div>
+        </> : null}
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -110,6 +110,29 @@ class _AdminBatchesScreenState extends State<AdminBatchesScreen>
     }
   }
 
+  Future<void> _deleteBatch(BatchRow batch) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete batch?'),
+        content: Text('“${batch.name}” and its batch assignments will be deleted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await widget.repo.deleteBatch(batch.id);
+    if (mounted) _reload();
+  }
+
   Future<bool> _assignStudents(
     BatchRow batch,
     List<StudentRow> existing,
@@ -198,6 +221,8 @@ class _AdminBatchesScreenState extends State<AdminBatchesScreen>
                 onReload: _reload,
                 onCreate: () => _showBatchForm(),
                 onOpen: _showBatchDetail,
+                onEdit: (batch) => _showBatchForm(batch: batch),
+                onDelete: _deleteBatch,
               ),
               _MentorList(
                 future: _mentors,
@@ -259,12 +284,16 @@ class _BatchList extends StatelessWidget {
     required this.onReload,
     required this.onCreate,
     required this.onOpen,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final Future<List<BatchRow>>? future;
   final VoidCallback onReload;
   final VoidCallback onCreate;
   final Future<void> Function(BatchRow batch) onOpen;
+  final Future<void> Function(BatchRow batch) onEdit;
+  final Future<void> Function(BatchRow batch) onDelete;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<BatchRow>>(
@@ -309,7 +338,12 @@ class _BatchList extends StatelessWidget {
                 Column(
                   children: [
                     if (i > 0) const SizedBox(height: 10),
-                    _BatchTile(batches[i], () => onOpen(batches[i])),
+                    _BatchTile(
+                      batch: batches[i],
+                      onOpen: () => onOpen(batches[i]),
+                      onEdit: () => onEdit(batches[i]),
+                      onDelete: () => onDelete(batches[i]),
+                    ),
                   ],
                 ),
           ],
@@ -320,15 +354,21 @@ class _BatchList extends StatelessWidget {
 }
 
 class _BatchTile extends StatelessWidget {
-  const _BatchTile(this.batch, this.onOpen);
+  const _BatchTile({
+    required this.batch,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final BatchRow batch;
   final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) => SoftCard(
     padding: const EdgeInsets.fromLTRB(14, 14, 12, 13),
-    onTap: onOpen,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -394,29 +434,111 @@ class _BatchTile extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     Expanded(
-                      child: Text(
-                        batch.scheduleLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(fontSize: 10.5),
+                      child: Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (var day = 0; day < 7; day++)
+                            _ScheduleDayPill(
+                              label: const [
+                                'S',
+                                'M',
+                                'T',
+                                'W',
+                                'T',
+                                'F',
+                                'S',
+                              ][day],
+                              selected: batch.classDays.contains(day),
+                            ),
+                          if (batch.classTime != null &&
+                              batch.classTime!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 3),
+                              child: Text(
+                                batch.classTime!,
+                                style: AppTextStyles.caption.copyWith(fontSize: 10),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ],
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: onOpen,
+                    icon: const Icon(Icons.visibility_outlined, size: 15),
+                    label: const Text('View details'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 15),
+                    label: const Text('Edit'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline, size: 15),
+                    label: const Text('Delete'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(width: 4),
-        const Padding(
-          padding: EdgeInsets.only(top: 14),
-          child: Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: AppColors.muted,
-          ),
-        ),
       ],
+    ),
+  );
+}
+
+class _ScheduleDayPill extends StatelessWidget {
+  const _ScheduleDayPill({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 20,
+    height: 20,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: selected ? AppColors.accent : Colors.transparent,
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: selected ? AppColors.accent : AppColors.line,
+      ),
+    ),
+    child: Text(
+      label,
+      style: AppTextStyles.caption.copyWith(
+        fontSize: 9,
+        color: selected ? Colors.white : AppColors.muted,
+        fontWeight: FontWeight.w600,
+      ),
     ),
   );
 }
