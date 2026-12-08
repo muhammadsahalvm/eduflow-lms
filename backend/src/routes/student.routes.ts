@@ -29,6 +29,7 @@ router.use(authenticate, authorize('STUDENT'));
  *         $ref: '#/components/responses/Forbidden'
  */
 router.get('/dashboard', student.getDashboard);
+router.get('/batch', student.getMyBatch);
 /**
  * @swagger
  * /student/me:

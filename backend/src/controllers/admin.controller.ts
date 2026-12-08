@@ -584,3 +584,45 @@ export const getActivityLogs = asyncHandler(async (req: Request, res: Response) 
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
   });
 });
+
+// ---------------- Batch Messages ----------------
+export const listBatchMessages = asyncHandler(async (req: Request, res: Response) => {
+  const batch = await prisma.batch.findUnique({ where: { id: req.params.batchId } });
+  if (!batch) throw ApiError.notFound('Batch not found.');
+
+  const messages = await prisma.message.findMany({
+    where: { batchId: batch.id },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    include: {
+      sender: {
+        select: { id: true, firstName: true, lastName: true, role: true, profileImage: true },
+      },
+    },
+  });
+  res.json({ success: true, data: messages.reverse() });
+});
+
+export const sendBatchMessage = asyncHandler(async (req: Request, res: Response) => {
+  const batch = await prisma.batch.findUnique({ where: { id: req.params.batchId } });
+  if (!batch) throw ApiError.notFound('Batch not found.');
+  const content = (req.body.content as string | undefined)?.trim();
+  const attachmentUrl = (req.body.attachmentUrl as string | undefined)?.trim() || null;
+  if (!content && !attachmentUrl) throw ApiError.badRequest('Message content or attachment is required.');
+
+  const message = await prisma.message.create({
+    data: {
+      batchId: batch.id,
+      senderId: req.user!.id,
+      content: content || '',
+      attachmentUrl: attachmentUrl || null,
+    },
+  });
+  res.status(201).json({ success: true, data: message });
+});
+
+export const uploadChatAttachment = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) throw ApiError.badRequest('No file provided.');
+  const file = await storeUpload(req.file, 'chat-files');
+  res.json({ success: true, data: file });
+});

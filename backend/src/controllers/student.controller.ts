@@ -107,6 +107,7 @@ export const getCourse = asyncHandler(async (req: Request, res: Response) => {
     success: true,
     data: {
       ...decorated,
+      isEnrolled: true,
       fee: await feeService.getFeeSummary(studentId),
       totalLessons: lessons.length,
       completedLessons: progress.filter((item) => item.completed).length,
@@ -272,13 +273,16 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
   const studentId = requireStudentId(req);
   const student = await prisma.student.findUnique({ where: { id: studentId } });
   if (!student?.batchId) throw ApiError.forbidden('No batch assigned.');
-  if (!req.body.content?.trim()) throw ApiError.badRequest('Message content is required.');
+  const content = (req.body.content as string | undefined)?.trim() || '';
+  const attachmentUrl = (req.body.attachmentUrl as string | undefined)?.trim() || null;
+  if (!content && !attachmentUrl) throw ApiError.badRequest('Message content or attachment is required.');
 
   const message = await prisma.message.create({
     data: {
       batchId: student.batchId,
       senderId: req.user!.id,
-      content: req.body.content.trim(),
+      content,
+      attachmentUrl: attachmentUrl || null,
     },
   });
 
@@ -291,11 +295,27 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
     await createNotification({
       userId: mentor.userId,
       title: `New message from student`,
-      body: req.body.content.trim().slice(0, 120),
+      body: (content || '[Attachment]').slice(0, 120),
       type: 'MESSAGE',
       link: '/mentor/messages',
     });
   }
 
   res.status(201).json({ success: true, data: message });
+});
+
+export const getMyBatch = asyncHandler(async (req: Request, res: Response) => {
+  const studentId = requireStudentId(req);
+  const student = await prisma.student.findUnique({ where: { id: studentId } });
+  if (!student?.batchId) throw ApiError.notFound('No batch assigned.');
+  const batch = await prisma.batch.findUnique({
+    where: { id: student.batchId },
+    include: {
+      course: true,
+      mentor: { include: { user: { select: { firstName: true, lastName: true, email: true, profileImage: true } } } },
+      students: { include: { user: { select: { firstName: true, lastName: true, email: true, profileImage: true, status: true } } } },
+    },
+  });
+  if (!batch) throw ApiError.notFound('Batch not found.');
+  res.json({ success: true, data: batch });
 });

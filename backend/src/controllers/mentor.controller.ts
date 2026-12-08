@@ -277,6 +277,52 @@ export const gradeSubmission = asyncHandler(async (req: Request, res: Response) 
   res.json({ success: true, message: 'Submission graded.', data: graded });
 });
 
+// ---------------- Notifications ----------------
+export const getNotifications = asyncHandler(async (req: Request, res: Response) => {
+  const mentorId = requireMentorId(req);
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const [total, notifications] = await Promise.all([
+    prisma.notification.count({ where: { recipientId: mentorId } }),
+    prisma.notification.findMany({
+      where: { recipientId: mentorId },
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+  const unread = await prisma.notification.count({
+    where: { recipientId: mentorId, isRead: false },
+  });
+  res.json({
+    success: true,
+    data: notifications,
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1, unread },
+  });
+});
+
+export const markNotificationRead = asyncHandler(async (req: Request, res: Response) => {
+  const mentorId = requireMentorId(req);
+  const notification = await prisma.notification.findFirst({
+    where: { id: req.params.id, recipientId: mentorId },
+  });
+  if (!notification) throw ApiError.notFound('Notification not found.');
+  const updated = await prisma.notification.update({
+    where: { id: notification.id },
+    data: { isRead: true },
+  });
+  res.json({ success: true, data: updated });
+});
+
+export const markAllNotificationsRead = asyncHandler(async (req: Request, res: Response) => {
+  const mentorId = requireMentorId(req);
+  await prisma.notification.updateMany({
+    where: { recipientId: mentorId, isRead: false },
+    data: { isRead: true },
+  });
+  res.json({ success: true, message: 'All notifications marked as read.' });
+});
+
 // ---------------- Reports ----------------
 export const getReports = asyncHandler(async (req: Request, res: Response) => {
   const mentorId = requireMentorId(req);
@@ -436,13 +482,16 @@ export const listMessages = asyncHandler(async (req: Request, res: Response) => 
 export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
   const mentorId = requireMentorId(req);
   const batch = await assertBatchAssigned(mentorId, req.params.batchId);
-  if (!req.body.content?.trim()) throw ApiError.badRequest('Message content is required.');
+  const content = (req.body.content as string | undefined)?.trim() || '';
+  const attachmentUrl = (req.body.attachmentUrl as string | undefined)?.trim() || null;
+  if (!content && !attachmentUrl) throw ApiError.badRequest('Message content or attachment is required.');
 
   const message = await prisma.message.create({
     data: {
       batchId: req.params.batchId,
       senderId: req.user!.id,
-      content: req.body.content.trim(),
+      content,
+      attachmentUrl: attachmentUrl || null,
       recipientId: req.body.recipientId || null,
     },
   });
@@ -460,7 +509,7 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
       createNotification({
         userId: s.userId,
         title: `New message from ${batch.name}`,
-        body: req.body.content.trim().slice(0, 120),
+        body: (content || '[Attachment]').slice(0, 120),
         type: 'MESSAGE',
         link: '/messages',
       })
@@ -468,4 +517,10 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
   );
 
   res.status(201).json({ success: true, data: message });
+});
+
+export const uploadChatAttachment = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) throw ApiError.badRequest('No file provided.');
+  const file = await storeUpload(req.file, 'chat-files');
+  res.json({ success: true, data: file });
 });

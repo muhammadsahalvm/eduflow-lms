@@ -241,6 +241,7 @@ router.post('/assignments', validate(createAssignmentSchema), mentor.createAssig
  *         $ref: '#/components/responses/Forbidden'
  */
 router.post('/assignments/attachment', uploadAny.single('file'), mentor.uploadAssignmentAttachment);
+router.post('/chat/attachment', uploadAny.single('file'), mentor.uploadChatAttachment);
 /**
  * @swagger
  * /mentor/assignments/:id:
@@ -273,6 +274,53 @@ router.post(
   validate(gradeSubmissionSchema),
   mentor.gradeSubmission
 );
+
+// ---------------- Notifications ----------------
+/**
+ * @swagger
+ * /mentor/notifications:
+ *   get:
+ *     summary: Get Notifications
+ *     tags: [Mentor]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Success
+ */
+router.get('/notifications', mentor.getNotifications);
+/**
+ * @swagger
+ * /mentor/notifications/:id/read:
+ *   patch:
+ *     summary: Mark Notification Read
+ *     tags: [Mentor]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Success
+ */
+router.patch('/notifications/:id/read', mentor.markNotificationRead);
+/**
+ * @swagger
+ * /mentor/notifications/read-all:
+ *   patch:
+ *     summary: Mark All Notifications Read
+ *     tags: [Mentor]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Success
+ */
+router.patch('/notifications/read-all', mentor.markAllNotificationsRead);
 
 // ---------------- Students ----------------
 /**
